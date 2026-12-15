@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code_Sakura — HTML · CSS · JS</title>
+  <style>
+    :root {
+      --bg: #07070c;
+      --panel: #0d0e15;
+      --bar: #12131d;
+      --border: #1e2030;
+      --text: #cdd6f4;
+      --muted: #6c7086;
+      --green: #4dff91;
+      --pink: #ff8fb1;
+      --blue: #89b4fa;
+      --yellow: #f9e2af;
+      --purple: #cba6f7;
+      --red: #f38ba8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+    }
+
+    /* Window Top Bars */
+    .window-bar {
+      height: 34px;
+      background: var(--bar);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      font-size: 12px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .dot.r { background: #ff5f56; }
+    .dot.y { background: #ffbd2e; }
+    .dot.g { background: #27c93f; }
+
+    .win-title {
+      color: var(--text);
+      letter-spacing: 0.4px;
+    }
+    .win-title .html { color: var(--red); }
+    .win-title .css  { color: var(--blue); }
+    .win-title .js   { color: var(--yellow); }
+
+    .win-url {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    /* Top 3D Viewport */
+    .preview-pane {
+      position: relative;
+      flex: 1 1 60%;
+      min-height: 260px;
+      background: radial-gradient(circle at 50% 60%, #120c14 0%, #050508 75%);
+      overflow: hidden;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Stage Progress Bar */
+    .timeline-bar {
+      position: relative;
+      background: #0b0c12;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px 10px;
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: #1a1c29;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green), var(--pink));
+      transition: width 0.08s linear;
+    }
+
+    .stages-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stages {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 12px;
+    }
+
+    .stage {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      transition: color 0.3s ease;
+    }
+
+    .stage .indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #313244;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .stage.active {
+      color: #ffffff;
+    }
+    .stage.active .indicator {
+      background: var(--pink);
+      box-shadow: 0 0 8px var(--pink);
+    }
+    .stage.done {
+      color: #a6adc8;
+    }
+    .stage.done .indicator {
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .replay-btn {
+      background: #181a28;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .replay-btn:hover {
+      border-color: var(--pink);
+      color: var(--pink);
+    }
+
+    /* Bottom Code Editor */
+    .editor-pane {
+      flex: 1 1 40%;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+    }
+
+    .editor-tabs {
+      display: flex;
+      align-items: center;
+      background: var(--bar);
+      border-bottom: 1px solid var(--border);
+      padding-left: 12px;
+      gap: 4px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .tab {
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tab.active {
+      color: var(--text);
+      background: var(--panel);
+      border-bottom-color: var(--pink);
+    }
+
+    .editor-body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 150px;
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .sidebar-title {
+      font-size: 10px;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+      color: #585b70;
+    }
+
+    .file-item {
+      padding: 4px 6px;
+      border-radius: 4px;
+      margin-bottom: 3px;
+      cursor: pointer;
+    }
+    .file-item.active {
+      background: #181a28;
+      color: var(--text);
+    }
+
+    .code-area {
+      flex: 1;
+      padding: 12px 16px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.65;
+      white-space: pre;
+    }
+
+    .code-line {
+      display: flex;
+    }
+    .ln {
+      width: 28px;
+      color: #45475a;
+      text-align: right;
+      margin-right: 16px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 15px;
+      background: var(--pink);
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 0.9s infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* Syntax Colors */
+    .kw  { color: var(--purple); }
+    .fn  { color: var(--blue); }
+    .str { color: #a6e3a1; }
+    .num { color: #fab387; }
+    .cmt { color: #585b70; font-style: italic; }
+    .tag { color: var(--red); }
+    .atr { color: var(--yellow); }
+
+    .status-bar {
+      height: 24px;
+      background: #0a0b10;
+      border-top: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--green);
+    }
+    .live-badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    @media (max-width: 640px) {
+      .sidebar { display: none; }
+      .win-url { display: none; }
+      .code-area { font-size: 11px; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Browser Header -->
+    <div class="window-bar">
+      <div class="dots">
+        <span class="dot r"></span>
+        <span class="dot y"></span>
+        <span class="dot g"></span>
+      </div>
+      <div class="win-title">
+        Code_Sakura — <span class="html">HTML</span> · <span class="css">CSS</span> · <span class="js">JS</span>
+      </div>
+      <div class="win-url">localhost:5173</div>
+    </div>
+
+    <!-- 3D WebGL Preview -->
+    <div class="preview-pane">
+      <div id="canvas-container"></div>
+    </div>
+
+    <!-- Stage Indicator & Timer -->
+    <div class="timeline-bar">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="stages-row">
+        <div class="stages">
+          <div class="stage" id="st-0"><span class="indicator"></span>Skeleton</div>
+          <div class="stage" id="st-1"><span class="indicator"></span>Wood</div>
+          <div class="stage" id="st-2"><span class="indicator"></span>Blossoms</div>
+          <div class="stage" id="st-3"><span class="indicator"></span>Petals</div>
+        </div>
+        <div class="controls">
+          <span id="timer">00:00</span>
+          <button class="replay-btn" id="replay-btn">↻ Replay</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Code Editor -->
+    <div class="editor-pane">
+      <div class="editor-tabs">
+        <div class="dots" style="margin-right: 12px;">
+          <span class="dot r"></span>
+          <span class="dot y"></span>
+          <span class="dot g"></span>
+        </div>
+        <div class="tab active" data-file="index.html">index.html</div>
+        <div class="tab" data-file="style.css">style.css</div>
+        <div class="tab" data-file="sakura.js">sakura.js</div>
+      </div>
+
+      <div class="editor-body">
+        <div class="sidebar">
+          <div class="sidebar-title">EXPLORER</div>
+          <div class="file-item active" data-file="index.html">index.html</div>
+          <div class="file-item" data-file="style.css">style.css</div>
+          <div class="file-item" data-file="sakura.js">sakura.js</div>
+        </div>
+        <div class="code-area" id="code-area"></div>
+      </div>
+
+      <div class="status-bar">
+        <div class="live-badge">Live</div>
+        <div id="status-info">HTML · UTF-8 · Ln 1, Col 1</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    // ==========================================
+    // 1. THREE.JS SCENE & POST-PROCESSING
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x07060b, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(
+      42,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      100
+    );
+    camera.position.set(0, 4.2, 11.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.target.set(0, 3.0, 0);
+    controls.minDistance = 5;
+    controls.maxDistance = 18;
+    controls.maxPolarAngle = Math.PI * 0.52;
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(container.clientWidth, container.clientHeight),
+      0.95, // strength
+      0.55, // radius
+      0.22  // threshold
+    );
+    composer.addPass(bloomPass);
+
+    // Lighting for Wood & Rocks
+    const ambientLight = new THREE.AmbientLight(0x503a48, 0.9);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffcce0, 1.8);
+    keyLight.position.set(5, 9, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0xff7aa2, 3.5, 16);
+    rimLight.position.set(-4, 5, -3);
+    scene.add(rimLight);
+
+    // ==========================================
+    // 2. GROUND, RING & LOW-POLY ROCKS
+    // ==========================================
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1318,
+      roughness: 0.95,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0
+    });
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(14, 64), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x5effa8,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.85
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.35, 2.39, 96), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.02;
+    scene.add(ring);
+
+    const rockGroupWire = new THREE.Group();
+    const rockGroupSolid = new THREE.Group();
+    const rockWireMat = new THREE.MeshBasicMaterial({
+      color: 0x3dff90,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.85
+    });
+    const rockSolidMat = new THREE.MeshStandardMaterial({
+      color: 0x4b4249,
+      roughness: 0.9,
+      flatShading: true,
+      transparent: true,
+      opacity: 0
+    });
+
+    // Seeded pseudo-random for consistent, balanced sakura shape
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < 15; i++) {
+      const angle = (i / 15) * Math.PI * 2 + (rand() - 0.5) * 0.4;
+      const dist = 0.7 + rand() * 1.35;
+      const rScale = 0.16 + rand() * 0.24;
+      const geo = new THREE.DodecahedronGeometry(rScale, 0);
+
+      const pos = new THREE.Vector3(
+        Math.cos(angle) * dist,
+        rScale * 0.45,
+        Math.sin(angle) * dist
+      );
+      const rot = new THREE.Euler(rand() * 3, rand() * 3, rand() * 3);
+      const scl = new THREE.Vector3(1 + rand() * 0.4, 0.65 + rand() * 0.35, 1 + rand() * 0.4);
+
+      const wMesh = new THREE.Mesh(geo, rockWireMat);
+      wMesh.position.copy(pos);
+      wMesh.rotation.copy(rot);
+      wMesh.scale.copy(scl);
+      rockGroupWire.add(wMesh);
+
+      const sMesh = new THREE.Mesh(geo, rockSolidMat);
+      sMesh.position.copy(pos);
+      sMesh.rotation.copy(rot);
+      sMesh.scale.copy(scl);
+      rockGroupSolid.add(sMesh);
+    }
+    scene.add(rockGroupWire);
+    scene.add(rockGroupSolid);
+
+    // ==========================================
+    // 3. PROCEDURAL SAKURA TREE BRANCHES
+    // ==========================================
+    const branches = [];
+    const blossomTips = [];
+    const UP = new THREE.Vector3(0, 1, 0);
+
+    function bend(dir, amount) {
+      return dir.clone().add(
+        new THREE.Vector3(
+          (rand() - 0.5) * amount,
+          (rand() - 0.25) * amount * 0.65,
+          (rand() - 0.5) * amount
+        )
+      ).normalize();
+    }
+
+    function grow(pos, dir, len, radius, depth, maxDepth) {
+      const end = pos.clone().add(dir.clone().multiplyScalar(len));
+      branches.push({ start: pos.clone(), end, radius, depth, len });
+
+      if (depth >= maxDepth - 1) {
+        blossomTips.push(end.clone());
+      }
+      if (depth >= maxDepth) return;
+
+      // Trunk splits slightly before forming the main crown
+      if (depth < 2) {
+        const nextDir = bend(dir, 0.25);
+        grow(end, nextDir, len * 0.88, radius * 0.82, depth + 1, maxDepth);
+        if (depth === 1) {
+          // Side bough
+          const sideDir = bend(dir, 0.95);
+          sideDir.y = Math.max(0.35, sideDir.y);
+          sideDir.normalize();
+          grow(end, sideDir, len * 0.82, radius * 0.65, depth + 1, maxDepth);
+        }
+        return;
+      }
+
+      const count = depth < 4 ? 3 : 2 + (rand() < 0.45 ? 1 : 0);
+      for (let i = 0; i < count; i++) {
+        const spread = depth < 4 ? 1.15 : 1.05;
+        const nextDir = bend(dir, spread);
+        nextDir.y = Math.max(0.12, nextDir.y);
+        nextDir.normalize();
+        grow(
+          end,
+          nextDir,
+          len * (0.72 + rand() * 0.14),
+          radius * 0.68,
+          depth + 1,
+          maxDepth
+        );
+      }
+    }
+
+    grow(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.05, 1, 0).normalize(), 1.15, 0.26, 0, 6);
+
+    // Build InstancedMeshes for Wireframe Skeleton & Solid Wood
+    const branchGeo = new THREE.CylinderGeometry(0.68, 1.0, 1.0, 7, 1);
+    branchGeo.translate(0, 0.5, 0);
+
+    const skelMat = new THREE.MeshBasicMaterial({
+      color: 0x4dff91,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.9
+    });
+    const woodMat = new THREE.MeshStandardMaterial({
+      color: 0x3b2a22,
+      roughness: 0.92,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0
+    });
+
+    const skelMesh = new THREE.InstancedMesh(branchGeo, skelMat, branches.length);
+    const woodMesh = new THREE.InstancedMesh(branchGeo, woodMat, branches.length);
+    scene.add(skelMesh);
+    scene.add(woodMesh);
+
+    const dummy = new THREE.Object3D();
+    const quat = new THREE.Quaternion();
+    const dirVec = new THREE.Vector3();
+
+    function updateTreeGrowth(progress) {
+      const maxDepth = 6;
+      for (let i = 0; i < branches.length; i++) {
+        const b = branches[i];
+        const startAt = (b.depth / (maxDepth + 1)) * 0.85;
+        const localT = THREE.MathUtils.clamp((progress - startAt) / 0.22, 0, 1);
+        const eased = 1 - Math.pow(1 - localT, 3);
+
+        if (eased <= 0.001) {
+          dummy.scale.set(0, 0, 0);
+        } else {
+          dirVec.subVectors(b.end, b.start).normalize();
+          quat.setFromUnitVectors(UP, dirVec);
+          dummy.position.copy(b.start);
+          dummy.quaternion.copy(quat);
+          dummy.scale.set(b.radius * eased, b.len * eased, b.radius * eased);
+        }
+        dummy.updateMatrix();
+        skelMesh.setMatrixAt(i, dummy.matrix);
+        woodMesh.setMatrixAt(i, dummy.matrix);
+      }
+      skelMesh.instanceMatrix.needsUpdate = true;
+      woodMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    // ==========================================
+    // 4. BLOSSOMS PARTICLE CLOUD (34,000 PETALS)
+    // ==========================================
+    const BLOSSOM_COUNT = 34000;
+    const bPositions = new Float32Array(BLOSSOM_COUNT * 3);
+    const bColors = new Float32Array(BLOSSOM_COUNT * 3);
+    const bSizes = new Float32Array(BLOSSOM_COUNT);
+    const bDelays = new Float32Array(BLOSSOM_COUNT);
+
+    const SHADES = [
+      new THREE.Color('#ffb7c5'),
+      new THREE.Color('#ff8fa3'),
+      new THREE.Color('#ffd6e0'),
+      new THREE.Color('#ffffff'),
+      new THREE.Color('#ff6b8b')
+    ];
+
+    for (let i = 0; i < BLOSSOM_COUNT; i++) {
+      const tip = blossomTips[Math.floor(rand() * blossomTips.length)];
+      const r = Math.pow(rand(), 0.55) * 0.95;
+      const theta = rand() * Math.PI * 2;
+      const phi = Math.acos(2 * rand() - 1);
+
+      bPositions[i * 3]     = tip.x + r * Math.sin(phi) * Math.cos(theta);
+      bPositions[i * 3 + 1] = tip.y + r * Math.cos(phi) * 0.72;
+      bPositions[i * 3 + 2] = tip.z + r * Math.sin(phi) * Math.sin(theta);
+
+      const c = SHADES[Math.floor(rand() * SHADES.length)];
+      bColors[i * 3]     = c.r;
+      bColors[i * 3 + 1] = c.g;
+      bColors[i * 3 + 2] = c.b;
+
+      bSizes[i] = 10.0 + rand() * 18.0;
+      bDelays[i] = rand() * 0.65;
+    }
+
+    const blossomGeo = new THREE.BufferGeometry();
+    blossomGeo.setAttribute('position', new THREE.BufferAttribute(bPositions, 3));
+    blossomGeo.setAttribute('color', new THREE.BufferAttribute(bColors, 3));
+    blossomGeo.setAttribute('aSize', new THREE.BufferAttribute(bSizes, 1));
+    blossomGeo.setAttribute('aDelay', new THREE.BufferAttribute(bDelays, 1));
+
+    const blossomMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uProgress: { value: 0 },
+        uTime: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+      },
+      vertexShader: `
+        attribute float aSize;
+        attribute float aDelay;
+        varying vec3 vColor;
+        varying float vAlpha;
+        uniform float uProgress;
+        uniform float uTime;
+        uniform float uPixelRatio;
+
+        void main() {
+          vColor = color;
+          float t = clamp((uProgress - aDelay) / 0.35, 0.0, 1.0);
+          float scale = 1.0 - pow(1.0 - t, 3.0);
+          vAlpha = scale;
+
+          vec3 pos = position;
+          pos.x += sin(uTime * 1.4 + position.y * 1.5 + aDelay * 10.0) * 0.04 * scale;
+          pos.z += cos(uTime * 1.1 + position.x * 1.5) * 0.04 * scale;
+
+          vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+          gl_PointSize = aSize * scale * uPixelRatio * (10.0 / -mvPosition.z);
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vAlpha;
+
+        void main() {
+          if (vAlpha <= 0.01) discard;
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv);
+          if (d > 0.5) discard;
+          float glow = smoothstep(0.5, 0.05, d);
+          gl_FragColor = vec4(vColor, glow * 0.85 * vAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexColors: true
+    });
+
+    const blossomPoints = new THREE.Points(blossomGeo, blossomMat);
+    scene.add(blossomPoints);
+
+    // ==========================================
+    // 5. FALLING PETALS
+    // ==========================================
+    const PETAL_COUNT = 750;
+    const pPositions = new Float32Array(PETAL_COUNT * 3);
+    const pSpeeds = new Float32Array(PETAL_COUNT);
+    const pPhases = new Float32Array(PETAL_COUNT);
+
+    function resetPetal(i, randomY = false) {
+      const tip = blossomTips[Math.floor(Math.random() * blossomTips.length)];
+      pPositions[i * 3]     = tip.x + (Math.random() - 0.5) * 1.8;
+      pPositions[i * 3 + 1] = randomY ? Math.random() * 6.0 : tip.y + (Math.random() - 0.5) * 0.8;
+      pPositions[i * 3 + 2] = tip.z + (Math.random() - 0.5) * 1.8;
+      pSpeeds[i] = 0.35 + Math.random() * 0.45;
+      pPhases[i] = Math.random() * Math.PI * 2;
+    }
+
+    for (let i = 0; i < PETAL_COUNT; i++) resetPetal(i, true);
+
+    const petalGeo = new THREE.BufferGeometry();
+    petalGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+
+    const petalMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uOpacity: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+      },
+      vertexShader: `
+        uniform float uPixelRatio;
+        void main() {
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = 18.0 * uPixelRatio * (10.0 / -mvPosition.z);
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: `
+        uniform float uOpacity;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          uv.x *= 1.4;
+          float d = length(uv);
+          if (d > 0.5) discard;
+          float alpha = smoothstep(0.5, 0.1, d) * uOpacity;
+          gl_FragColor = vec4(1.0, 0.72, 0.82, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+
+    const petalPoints = new THREE.Points(petalGeo, petalMat);
+    scene.add(petalPoints);
+
+    // ==========================================
+    // 6. AUTO-TYPING CODE EDITOR
+    // ==========================================
+    const CODE_FILES = {
+      'index.html': [
+        '<!DOCTYPE html>',
+        '<html lang="en">',
+        '<head>',
+        '  <meta charset="UTF-8">',
+        '  <title>Code Sakura</title>',
+        '  <link rel="stylesheet" href="style.css">',
+        '</head>',
+        '<body>',
+        '  <canvas id="sakura"></canvas>',
+        '  <script type="module" src="sakura.js"><\/script>',
+        '</body>',
+        '</html>'
+      ].join('\n'),
+      'style.css': [
+        'body {',
+        '  margin: 0;',
+        '  overflow: hidden;',
+        '  background: #07060b;',
+        '}',
+        '',
+        'canvas {',
+        '  display: block;',
+        '  width: 100vw;',
+        '  height: 100vh;',
+        '}'
+      ].join('\n'),
+      'sakura.js': [
+        "import * as THREE from 'three';",
+        '',
+        'function grow(pos, dir, len, depth) {',
+        '  const end = pos.clone().add(dir.setLength(len));',
+        '  branches.push({ pos, end, depth });        // green skeleton',
+        '  if (depth > 9) return blossoms.push(end);',
+        '  for (let i = 0; i < 2 + (Math.random() < .4); i++)',
+        '    grow(end, bend(dir, .6), len * .76, depth + 1);',
+        '}',
+        'grow(root, UP, 2.4, 0);',
+        "tree.wood({ bark: '#3b2a22' });              // wood",
+        'tree.bloom({ pinks: SHADES, n: 34000 });     // blossoms',
+        'tree.petals({ wind: 0.45, drift: true });    // falling petals'
+      ].join('\n')
+    };
+
+    const codeArea = document.getElementById('code-area');
+    const statusInfo = document.getElementById('status-info');
+    let manualFile = null;
+
+    function highlight(file, text) {
+      const esc = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      if (file === 'index.html') {
+        return esc
+          .replace(/(&lt;\/?[a-zA-Z0-9!-]+)/g, '<span class="tag">$1</span>')
+          .replace(/(\s[a-zA-Z-]+)(=)/g, '<span class="atr">$1</span>$2')
+          .replace(/(".*?")/g, '<span class="str">$1</span>');
+      }
+      if (file === 'style.css') {
+        return esc
+          .replace(/(\b[a-z-]+)(?=\s*:)/g, '<span class="fn">$1</span>')
+          .replace(/(#[0-9a-fA-F]{3,6}|\b\d+(?:px|vw|vh)?\b)/g, '<span class="num">$1</span>');
+      }
+      return esc
+        .replace(/(\/\/.*$)/gm, '<span class="cmt">$1</span>')
+        .replace(/('.*?')/g, '<span class="str">$1</span>')
+        .replace(/\b(import|from|function|const|return|for|let|true)\b/g, '<span class="kw">$1</span>')
+        .replace(/\b(grow|clone|add|setLength|push|bend|wood|bloom|petals)\b/g, '<span class="fn">$1</span>')
+        .replace(/\b(\d+\.?\d*|\.\d+)\b/g, '<span class="num">$1</span>');
+    }
+
+    function setActiveTabUI(file) {
+      document.querySelectorAll('.tab, .file-item').forEach((el) => {
+        el.classList.toggle('active', el.dataset.file === file);
+      });
+    }
+
+    function renderCode(file, charCount) {
+      setActiveTabUI(file);
+      const full = CODE_FILES[file];
+      const sliced = full.slice(0, Math.min(charCount, full.length));
+      const lines = sliced.split('\n');
+      const isTyping = charCount < full.length;
+
+      codeArea.innerHTML = lines
+        .map((line, idx) => {
+          const cursor = isTyping && idx === lines.length - 1 ? '<span class="cursor"></span>' : '';
+          return `<div class="code-line"><span class="ln">${idx + 1}</span><span>${highlight(file, line)}${cursor}</span></div>`;
+        })
+        .join('');
+
+      const lang = file.endsWith('.html') ? 'HTML' : file.endsWith('.css') ? 'CSS' : 'JavaScript';
+      const ln = lines.length;
+      const col = lines[lines.length - 1].length + 1;
+      statusInfo.textContent = `${lang} · UTF-8 · Ln ${ln}, Col ${col}`;
+    }
+
+    document.querySelectorAll('.tab, .file-item').forEach((el) => {
+      el.addEventListener('click', () => {
+        manualFile = el.dataset.file;
+        renderCode(manualFile, CODE_FILES[manualFile].length);
+      });
+    });
+
+    // ==========================================
+    // 7. TIMELINE & ANIMATION LOOP
+    // ==========================================
+    const DURATION = 14.0; // Total 4-stage reveal duration (seconds)
+    const progressFill = document.getElementById('progress-fill');
+    const timerEl = document.getElementById('timer');
+    const stageEls = [0, 1, 2, 3].map((i) => document.getElementById(`st-${i}`));
+
+    let startTime = performance.now();
+
+    document.getElementById('replay-btn').addEventListener('click', () => {
+      manualFile = null;
+      startTime = performance.now();
+    });
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const elapsed = (now - startTime) / 1000;
+      const clampedT = Math.min(elapsed, DURATION);
+
+      // Update Timer & Progress Bar
+      const secs = Math.floor(clampedT);
+      timerEl.textContent = `00:${String(secs).padStart(2, '0')}`;
+      progressFill.style.width = `${(clampedT / DURATION) * 100}%`;
+
+      // Stage Windows:
+      // 0: Skeleton  (0.0s -> 4.8s)
+      // 1: Wood      (4.8s -> 7.8s)
+      // 2: Blossoms  (7.8s -> 11.2s)
+      // 3: Petals    (11.2s -> 14.0s+)
+      const skelProgress   = THREE.MathUtils.clamp(elapsed / 4.6, 0, 1);
+      const woodProgress   = THREE.MathUtils.clamp((elapsed - 4.8) / 2.6, 0, 1);
+      const bloomProgress  = THREE.MathUtils.clamp((elapsed - 7.8) / 3.2, 0, 1);
+      const petalProgress  = THREE.MathUtils.clamp((elapsed - 11.0) / 2.5, 0, 1);
+
+      const activeIdx = elapsed < 4.8 ? 0 : elapsed < 7.8 ? 1 : elapsed < 11.0 ? 2 : 3;
+      stageEls.forEach((el, i) => {
+        el.classList.toggle('done', i < activeIdx || elapsed >= DURATION);
+        el.classList.toggle('active', i === activeIdx && elapsed < DURATION);
+      });
+
+      // Apply 3D Stage Transitions
+      updateTreeGrowth(skelProgress);
+
+      const wireFade = 1 - woodProgress;
+      skelMat.opacity = 0.9 * wireFade;
+      rockWireMat.opacity = 0.85 * wireFade;
+      ringMat.opacity = 0.85 * wireFade;
+      skelMesh.visible = wireFade > 0.01;
+      rockGroupWire.visible = wireFade > 0.01;
+      ring.visible = wireFade > 0.01;
+
+      woodMat.opacity = woodProgress;
+      rockSolidMat.opacity = woodProgress;
+      groundMat.opacity = woodProgress * 0.95;
+
+      blossomMat.uniforms.uProgress.value = bloomProgress;
+      blossomMat.uniforms.uTime.value = elapsed;
+
+      petalMat.uniforms.uOpacity.value = petalProgress * 0.85;
+      if (petalProgress > 0.01) {
+        const arr = petalGeo.attributes.position.array;
+        for (let i = 0; i < PETAL_COUNT; i++) {
+          arr[i * 3 + 1] -= pSpeeds[i] * 0.014;
+          arr[i * 3]     += Math.sin(elapsed * 1.1 + pPhases[i]) * 0.006 + 0.003;
+          arr[i * 3 + 2] += Math.cos(elapsed * 0.9 + pPhases[i]) * 0.005;
+          if (arr[i * 3 + 1] < 0.05) resetPetal(i, false);
+        }
+        petalGeo.attributes.position.needsUpdate = true;
+      }
+
+      // Sync Auto-Typing Code Editor
+      if (!manualFile) {
+        if (elapsed < 2.6) {
+          const p = elapsed / 2.4;
+          renderCode('index.html', Math.floor(p * CODE_FILES['index.html'].length));
+        } else if (elapsed < 4.8) {
+          const p = (elapsed - 2.6) / 2.0;
+          renderCode('style.css', Math.floor(p * CODE_FILES['style.css'].length));
+        } else {
+          const p = THREE.MathUtils.clamp((elapsed - 4.8) / 8.8, 0, 1);
+          renderCode('sakura.js', Math.floor(p * CODE_FILES['sakura.js'].length));
+        }
+      }
+
+      // Gentle Orbit
+      scene.rotation.y = elapsed * 0.12;
+      controls.update();
+      composer.render();
+    }
+
+    requestAnimationFrame(animate);
+
+    // Responsive Resize
+    window.addEventListener('resize', () => {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+    });
+  </script>
+</body>
+</html>
