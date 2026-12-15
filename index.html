@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Our Memory Museum</title>
+  <title>Our Grand Memory Museum</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
@@ -90,7 +90,7 @@
     .hud-group { display: flex; gap: 8px; align-items: center; }
     .pill {
       pointer-events: auto;
-      background: rgba(16, 16, 20, 0.72);
+      background: rgba(16, 16, 20, 0.68);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -107,16 +107,53 @@
     button.pill.active { background: #f5f5f7; color: #111; border-color: #f5f5f7; }
     .hint-desktop { opacity: 0.72; font-size: 11.5px; }
 
+    /* Wing Zone Indicator */
+    #zone-badge {
+      position: fixed;
+      top: max(56px, calc(env(safe-area-inset-top) + 44px));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 16, 20, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 5px 16px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #e8dcc8;
+      pointer-events: none;
+      z-index: 9;
+    }
+
+    /* Live Museum Mini-Map */
+    #minimap-wrap {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      right: max(18px, env(safe-area-inset-right));
+      background: rgba(14, 14, 18, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 6px;
+      z-index: 12;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    #minimap { display: block; border-radius: 6px; }
+
     /* Action Prompt (Sit / Stand) */
     #action-prompt {
       position: fixed;
       bottom: max(22px, env(safe-area-inset-bottom));
-      right: max(22px, env(safe-area-inset-right));
+      left: 50%;
+      transform: translateX(-50%);
       background: rgba(16, 16, 20, 0.86);
       backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      border: 1px solid rgba(232, 210, 174, 0.45);
       color: #fff;
-      padding: 11px 20px;
+      padding: 10px 22px;
       border-radius: 999px;
       font-size: 13.5px;
       font-weight: 500;
@@ -234,7 +271,7 @@
   <div id="rotate-overlay" class="active">
     <div class="phone-icon"></div>
     <h2>Rotate to Landscape</h2>
-    <p>This 3D museum is designed in widescreen landscape for the best gallery view.</p>
+    <p>This grand 3D museum is designed in widescreen landscape for the best experience.</p>
     <div class="rotate-actions">
       <button class="btn-primary" id="btn-fullscreen-landscape">Enter Landscape</button>
       <button class="btn-ghost" id="btn-continue-portrait">Continue Anyway</button>
@@ -245,8 +282,8 @@
 
   <div id="hud-top">
     <div class="pill">
-      <strong>Our Memory Museum</strong>
-      <span class="hint-desktop">• WASD to walk • Drag to orbit • Click any artwork • E to sit</span>
+      <strong>Our Grand Museum</strong>
+      <span class="hint-desktop">• WASD + Shift to explore • Drag to orbit • Click any artwork • E to sit</span>
     </div>
     <div class="hud-group">
       <button class="pill" id="overview-toggle">Layout View</button>
@@ -255,10 +292,15 @@
     </div>
   </div>
 
+  <div id="zone-badge">South Grand Entrance</div>
   <button id="action-prompt">Sit together (E)</button>
 
   <div id="joystick-zone">
     <div id="joystick-knob"></div>
+  </div>
+
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="94" height="168"></canvas>
   </div>
 
   <div id="photo-modal">
@@ -277,16 +319,16 @@
 
   <script>
     // =========================================================================
-    // 1. YOUR 32 CURATED PHOTO SLOTS
-    // Upload photos to a "photos/" folder in your GitHub repo and set src
-    // to 'photos/1.jpg', 'photos/2.jpg', etc. Leave '' for numbered placeholders.
+    // 1. YOUR 36 CURATED PHOTO SLOTS
+    // Upload images to a "photos/" folder in your GitHub repo and set src
+    // to 'photos/1.jpg', 'photos/2.jpg', etc. Leave '' for artistic placeholders.
     // =========================================================================
-    const PHOTOS = Array.from({ length: 32 }, (_, idx) => ({
+    const PHOTOS = Array.from({ length: 36 }, (_, idx) => ({
       id: idx + 1,
       src: "",
       title: `Memory ${String(idx + 1).padStart(2, "0")}`,
-      date: `Gallery Piece ${String(idx + 1).padStart(2, "0")}`,
-      note: `Write your personal note for photo ${idx + 1} here.`
+      date: `Collection No. ${String(idx + 1).padStart(2, "0")}`,
+      note: `Write your personal memory note for photo ${idx + 1} here.`
     }));
 
     // =========================================================================
@@ -311,14 +353,28 @@
     });
 
     // =========================================================================
-    // 3. SCENE, CAMERA & PHOTOREALISTIC RENDERER
+    // 3. SCENE, CAMERA & CINEMATIC RENDERER
     // =========================================================================
     const container = document.getElementById("canvas-container");
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x141416);
-    scene.fog = new THREE.Fog(0xeceae4, 30, 62);
 
-    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 120);
+    // Warm golden-hour sky backdrop visible through panoramic gallery windows
+    const skyCanvas = document.createElement("canvas");
+    skyCanvas.width = 32; skyCanvas.height = 256;
+    const sctx = skyCanvas.getContext("2d");
+    const sg = sctx.createLinearGradient(0, 0, 0, 256);
+    sg.addColorStop(0, "#1d2942");
+    sg.addColorStop(0.45, "#6b657d");
+    sg.addColorStop(0.75, "#e0a579");
+    sg.addColorStop(1, "#f7d4a8");
+    sctx.fillStyle = sg;
+    sctx.fillRect(0, 0, 32, 256);
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyTex.encoding = THREE.sRGBEncoding;
+    scene.background = skyTex;
+    scene.fog = new THREE.Fog(0xefe9df, 42, 95);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 160);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -326,11 +382,11 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.06;
     container.appendChild(renderer.domElement);
 
     // =========================================================================
-    // 4. PROCEDURAL PBR TEXTURES (Oak Floor, Plaster, Spot Wash)
+    // 4. LUXURY PBR PROCEDURAL TEXTURES
     // =========================================================================
     function makeOakPlankTextures() {
       const c = document.createElement("canvas");
@@ -340,54 +396,79 @@
       const ctx = c.getContext("2d");
       const rctx = r.getContext("2d");
 
-      const numPlanks = 12;
+      const numPlanks = 10;
       const pw = 512 / numPlanks;
       for (let i = 0; i < numPlanks; i++) {
         const x = i * pw;
         const tone = (Math.random() - 0.5) * 24;
-        ctx.fillStyle = `rgb(${198 + tone},${168 + tone * 0.85},${128 + tone * 0.65})`;
+        ctx.fillStyle = `rgb(${194 + tone},${162 + tone * 0.85},${122 + tone * 0.65})`;
         ctx.fillRect(x, 0, pw, 512);
 
-        const rough = 105 + Math.floor(Math.random() * 25);
+        const rough = 92 + Math.floor(Math.random() * 28);
         rctx.fillStyle = `rgb(${rough},${rough},${rough})`;
         rctx.fillRect(x, 0, pw, 512);
 
-        for (let g = 0; g < 18; g++) {
-          ctx.fillStyle = Math.random() > 0.5 ? "rgba(95,65,35,0.08)" : "rgba(255,240,215,0.07)";
-          ctx.fillRect(x + Math.random() * pw, 0, 1.3, 512);
+        for (let g = 0; g < 22; g++) {
+          ctx.fillStyle = Math.random() > 0.5 ? "rgba(85,55,28,0.09)" : "rgba(255,242,218,0.07)";
+          ctx.fillRect(x + Math.random() * pw, 0, 1.4, 512);
         }
-        ctx.fillStyle = "rgba(65,45,25,0.28)";
+        ctx.fillStyle = "rgba(60,40,22,0.28)";
         ctx.fillRect(x, Math.floor(Math.random() * 480) + 16, pw, 1.5);
-        ctx.fillStyle = "rgba(60,42,24,0.34)";
+        ctx.fillStyle = "rgba(55,38,20,0.34)";
         ctx.fillRect(x, 0, 1.5, 512);
-        rctx.fillStyle = "rgb(210,210,210)";
+        rctx.fillStyle = "rgb(205,205,205)";
         rctx.fillRect(x, 0, 1.5, 512);
       }
 
       const colorTex = new THREE.CanvasTexture(c);
       colorTex.wrapS = colorTex.wrapT = THREE.RepeatWrapping;
-      colorTex.repeat.set(6, 11);
+      colorTex.repeat.set(9, 16);
       colorTex.encoding = THREE.sRGBEncoding;
 
       const roughTex = new THREE.CanvasTexture(r);
       roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
-      roughTex.repeat.set(6, 11);
+      roughTex.repeat.set(9, 16);
       return { colorTex, roughTex };
     }
 
-    function makePlasterTexture(hex) {
+    function makePlasterTexture(hex, repX = 4, repY = 2) {
       const c = document.createElement("canvas");
       c.width = 256; c.height = 256;
       const ctx = c.getContext("2d");
       ctx.fillStyle = hex;
       ctx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 3000; i++) {
-        ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.045)" : "rgba(0,0,0,0.03)";
+      for (let i = 0; i < 3400; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.045)" : "rgba(0,0,0,0.032)";
         ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
       }
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(4, 2);
+      tex.repeat.set(repX, repY);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function makeMarbleTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ece9e2";
+      ctx.fillRect(0, 0, 512, 512);
+      for (let v = 0; v < 22; v++) {
+        ctx.strokeStyle = `rgba(145, 138, 128, ${0.08 + Math.random() * 0.14})`;
+        ctx.lineWidth = 1 + Math.random() * 2.5;
+        ctx.beginPath();
+        let x = Math.random() * 512, y = 0;
+        ctx.moveTo(x, y);
+        while (y < 512) {
+          y += 28;
+          x += (Math.random() - 0.5) * 44;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       tex.encoding = THREE.sRGBEncoding;
       return tex;
     }
@@ -396,10 +477,10 @@
       const c = document.createElement("canvas");
       c.width = 256; c.height = 256;
       const ctx = c.getContext("2d");
-      const g = ctx.createRadialGradient(128, 65, 8, 128, 128, 124);
-      g.addColorStop(0, "rgba(255, 245, 224, 0.25)");
-      g.addColorStop(0.55, "rgba(255, 242, 215, 0.08)");
-      g.addColorStop(1, "rgba(255, 242, 215, 0)");
+      const g = ctx.createRadialGradient(128, 65, 10, 128, 128, 125);
+      g.addColorStop(0, "rgba(255, 244, 218, 0.28)");
+      g.addColorStop(0.55, "rgba(255, 240, 208, 0.09)");
+      g.addColorStop(1, "rgba(255, 240, 208, 0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 256, 256);
       const tex = new THREE.CanvasTexture(c);
@@ -408,162 +489,350 @@
     }
 
     const { colorTex: oakColor, roughTex: oakRough } = makeOakPlankTextures();
-    const plasterTex = makePlasterTexture("#f5f4f0");
+    const whitePlaster = makePlasterTexture("#f5f3ee");
+    const darkPlaster = makePlasterTexture("#1e2026");
+    const marbleTex = makeMarbleTexture();
     const spotWashTex = makeSpotWashTexture();
 
     // =========================================================================
-    // 5. ARCHITECTURAL LIGHTING
+    // 5. GRAND ARCHITECTURAL LIGHTING
     // =========================================================================
-    const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xc9b89c, 0.85);
+    const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0xc7b59a, 0.85);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff8ec, 0.7);
-    sunLight.position.set(10, 22, 6);
+    const sunLight = new THREE.DirectionalLight(0xfff1dc, 0.85);
+    sunLight.position.set(18, 30, 14);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.left = -14;
-    sunLight.shadow.camera.right = 14;
-    sunLight.shadow.camera.top = 22;
-    sunLight.shadow.camera.bottom = -22;
+    sunLight.shadow.camera.left = -24;
+    sunLight.shadow.camera.right = 24;
+    sunLight.shadow.camera.top = 32;
+    sunLight.shadow.camera.bottom = -32;
     sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
 
-    [-14, -7, 0, 7, 14].forEach(z => {
-      const pl = new THREE.PointLight(0xfff4e4, 0.34, 18, 1.5);
-      pl.position.set(0, 4.9, z);
+    // Warm gallery pools across the grand 56m hall
+    [[0, 7.8, -20], [-8, 7.8, -4], [7.5, 7.8, -1], [0, 7.8, 12], [0, 7.8, 22]].forEach(([x, y, z]) => {
+      const pl = new THREE.PointLight(0xffeed6, 0.42, 28, 1.4);
+      pl.position.set(x, y, z);
       scene.add(pl);
     });
 
     // =========================================================================
-    // 6. EXACT MUSEUM ARCHITECTURE (16m x 36m Hall, Curved Wall, T-Walls)
+    // 6. GRAND MUSEUM ARCHITECTURE (30m Wide x 56m Long x 9.5m Tall)
     // =========================================================================
-    const ROOM_W = 16;
-    const ROOM_D = 36;
-    const OUTER_H = 5.4;
-    const PART_H = 3.85;
+    const ROOM_W = 30;
+    const ROOM_D = 56;
+    const W2 = ROOM_W / 2; // 15
+    const D2 = ROOM_D / 2; // 28
+    const OUTER_H = 9.5;
+    const PART_H = 4.6;
 
-    const floorMat = new THREE.MeshStandardMaterial({ map: oakColor, roughnessMap: oakRough, roughness: 0.55, metalness: 0.04 });
-    const wallMat = new THREE.MeshStandardMaterial({ map: plasterTex, roughness: 0.88, metalness: 0.01 });
-    const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xeae8e3, roughness: 0.92 });
-    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.4, metalness: 0.65 });
-    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.42, metalness: 0.08 });
+    const floorMat = new THREE.MeshStandardMaterial({ map: oakColor, roughnessMap: oakRough, roughness: 0.46, metalness: 0.05 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: whitePlaster, roughness: 0.86, metalness: 0.01 });
+    const darkWallMat = new THREE.MeshStandardMaterial({ map: darkPlaster, roughness: 0.78, metalness: 0.06 });
+    const marbleMat = new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.25, metalness: 0.06 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af6a, roughness: 0.28, metalness: 0.85 });
+    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x18191e, roughness: 0.38, metalness: 0.7 });
+    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.42, metalness: 0.08 });
+    const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xebe8e1, roughness: 0.9 });
 
+    // Grand Oak Floor
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
+    // Soaring Coffered Skylight Ceiling (hides automatically in Layout View)
     const ceilingGroup = new THREE.Group();
-    const ceilingMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), ceilingMat);
-    ceilingMesh.rotation.x = Math.PI / 2;
-    ceilingMesh.position.y = OUTER_H;
-    ceilingGroup.add(ceilingMesh);
 
-    const skylightMat = new THREE.MeshBasicMaterial({ color: 0xfffcf5 });
-    [-12, -4, 4, 12].forEach(z => {
-      const bay = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 5.2), skylightMat);
-      bay.rotation.x = Math.PI / 2;
-      bay.position.set(0, OUTER_H - 0.02, z);
-      ceilingGroup.add(bay);
+    // Side ceiling decks (leaving a huge 14m-wide open glass skylight atrium down the center)
+    [-11, 11].forEach(x => {
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(8, 0.5, ROOM_D), ceilingMat);
+      deck.position.set(x, OUTER_H, 0);
+      ceilingGroup.add(deck);
     });
-    [-5.8, 0, 5.8].forEach(x => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, ROOM_D - 2.4), darkMetalMat);
-      rail.position.set(x, OUTER_H - 0.14, 0);
+    // Architectural transverse skylight beams spanning the atrium
+    for (let z = -26; z <= 26; z += 6.5) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.55, 0.45), ceilingMat);
+      beam.position.set(0, OUTER_H - 0.05, z);
+      ceilingGroup.add(beam);
+    }
+    // Frosted glass skylight roof
+    const glassRoof = new THREE.Mesh(
+      new THREE.PlaneGeometry(14.2, ROOM_D),
+      new THREE.MeshBasicMaterial({ color: 0xfff8ec, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+    );
+    glassRoof.rotation.x = Math.PI / 2;
+    glassRoof.position.y = OUTER_H + 0.22;
+    ceilingGroup.add(glassRoof);
+
+    // Sleek black suspended track rails
+    [-10.5, -5.5, 5.5, 10.5].forEach(x => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, ROOM_D - 4), darkMetalMat);
+      rail.position.set(x, OUTER_H - 1.2, 0);
       ceilingGroup.add(rail);
     });
     scene.add(ceilingGroup);
 
+    // Collision Registry
     const wallColliders = [];
-    function addWallSegment(x1, z1, x2, z2, height, thickness, registerCollider = true) {
+    const mapWalls = []; // For the live 2D mini-map
+
+    function addWallSegment(x1, z1, x2, z2, height, thickness, mat = wallMat, registerCollider = true, showOnMap = true) {
       const dx = x2 - x1, dz = z2 - z1;
       const len = Math.hypot(dx, dz);
       const angle = Math.atan2(dx, dz);
 
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(thickness, height, len), wallMat);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(thickness, height, len), mat);
       wall.position.set((x1 + x2) / 2, height / 2, (z1 + z2) / 2);
       wall.rotation.y = angle;
       wall.castShadow = true;
       wall.receiveShadow = true;
       scene.add(wall);
 
-      const base = new THREE.Mesh(new THREE.BoxGeometry(thickness + 0.015, 0.1, len + 0.01), darkMetalMat);
-      base.position.set((x1 + x2) / 2, 0.05, (z1 + z2) / 2);
+      // Architectural dark metal shadow-gap plinth base
+      const base = new THREE.Mesh(new THREE.BoxGeometry(thickness + 0.02, 0.12, len + 0.01), darkMetalMat);
+      base.position.set((x1 + x2) / 2, 0.06, (z1 + z2) / 2);
       base.rotation.y = angle;
       scene.add(base);
 
       if (registerCollider) wallColliders.push({ x1, z1, x2, z2, halfThick: thickness / 2 });
+      if (showOnMap) mapWalls.push({ x1, z1, x2, z2 });
     }
 
-    const W2 = ROOM_W / 2, D2 = ROOM_D / 2;
-    addWallSegment(-W2, -D2,  W2, -D2, OUTER_H, 0.4, false);
-    addWallSegment(-W2,  D2,  W2,  D2, OUTER_H, 0.4, false);
-    addWallSegment(-W2, -D2, -W2,  D2, OUTER_H, 0.4, false);
-    addWallSegment(W2, -D2,  W2, -10.8, OUTER_H, 0.4, false);
-    addWallSegment(W2, -8.2, W2,  7.5,  OUTER_H, 0.4, false);
-    addWallSegment(W2, 10.1, W2,  D2,   OUTER_H, 0.4, false);
+    // --- OUTER WALLS WITH PANORAMIC SUNSET WINDOWS ---
+    addWallSegment(-W2, -D2, W2, -D2, OUTER_H, 0.5, wallMat, false, false); // North Wall
+    addWallSegment(-W2,  D2, W2,  D2, OUTER_H, 0.5, wallMat, false, false); // South Wall
 
-    [-9.5, 8.8].forEach(dz => {
-      const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.4, OUTER_H - 2.9, 2.6), wallMat);
-      lintel.position.set(W2, 2.9 + (OUTER_H - 2.9) / 2, dz);
-      scene.add(lintel);
-      const doorBack = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.9), new THREE.MeshBasicMaterial({ color: 0x161619 }));
-      doorBack.position.set(W2 + 0.22, 1.45, dz);
-      doorBack.rotation.y = -Math.PI / 2;
-      scene.add(doorBack);
-    });
+    // Build East & West walls with tall panoramic glass window bays overlooking the sunset sky
+    function buildWindowedOuterWall(xPos) {
+      // Solid piers between panoramic windows
+      const piers = [
+        [-28, -21], [-15, -6], [2, 11], [17, 28]
+      ];
+      piers.forEach(([z1, z2]) => addWallSegment(xPos, z1, xPos, z2, OUTER_H, 0.5, wallMat, false, false));
 
-    const PT = 0.36;
-    addWallSegment(-6.0, -11.4, -0.8, -11.4, PART_H, PT);
-    addWallSegment(-3.4, -11.4, -3.4, -15.4, PART_H, PT);
-    addWallSegment(2.6, -13.4, 6.4, -13.4, PART_H, PT);
-    addWallSegment(2.8, -11.4, 2.8, -6.2, PART_H, PT);
+      // Window bays with sleek dark mullions & warm glass
+      const windows = [[-21, -15], [-6, 2], [11, 17]];
+      windows.forEach(([z1, z2]) => {
+        const len = z2 - z1, midZ = (z1 + z2) / 2;
+        // Bottom sill wall & top header
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, len), wallMat);
+        sill.position.set(xPos, 0.45, midZ);
+        scene.add(sill);
+        const header = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, len), wallMat);
+        header.position.set(xPos, OUTER_H - 0.9, midZ);
+        scene.add(header);
 
-    const curveCenter = { x: 6.2, z: -1.2 };
-    const curveRadius = 8.6;
-    const arcStart = Math.PI - 0.84;
-    const arcEnd = Math.PI + 0.84;
-    const arcSteps = 10;
+        // Glass pane
+        const glass = new THREE.Mesh(
+          new THREE.PlaneGeometry(len, OUTER_H - 2.7),
+          new THREE.MeshPhysicalMaterial({ color: 0xffe8cc, transparent: true, opacity: 0.14, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide })
+        );
+        glass.position.set(xPos, 0.9 + (OUTER_H - 2.7) / 2, midZ);
+        glass.rotation.y = Math.PI / 2;
+        scene.add(glass);
+
+        // Vertical architectural mullions
+        for (let m = z1; m <= z2; m += len / 3) {
+          const mul = new THREE.Mesh(new THREE.BoxGeometry(0.18, OUTER_H - 2.7, 0.09), darkMetalMat);
+          mul.position.set(xPos, 0.9 + (OUTER_H - 2.7) / 2, m);
+          scene.add(mul);
+        }
+      });
+    }
+    buildWindowedOuterWall(-W2);
+    buildWindowedOuterWall( W2);
+
+    // Monumental Charcoal Hero Feature Wall on North End + Marble Plinth + Warm LED Under-Glow
+    const northHero = new THREE.Mesh(new THREE.BoxGeometry(15.6, 6.8, 0.35), darkWallMat);
+    northHero.position.set(0, 3.6, -D2 + 0.42);
+    northHero.castShadow = true;
+    northHero.receiveShadow = true;
+    scene.add(northHero);
+
+    const northPlinth = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.48, 1.8), marbleMat);
+    northPlinth.position.set(0, 0.24, -D2 + 1.15);
+    northPlinth.receiveShadow = true;
+    scene.add(northPlinth);
+
+    const northLed = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 0.07), new THREE.MeshBasicMaterial({ color: 0xffdfa8 }));
+    northLed.position.set(0, 0.04, -D2 + 2.06);
+    scene.add(northLed);
+
+    // --- GRAND EXPANDED INTERIOR PARTITIONS (Same Signature Layout, Double the Breathing Room) ---
+    const PT = 0.46;
+
+    // 1. North-Left T-Wall (Open 4m–8m passages all around)
+    addWallSegment(-11.2, -16.2, -2.4, -16.2, PART_H, PT);
+    addWallSegment(-6.8,  -16.2, -6.8, -22.5, PART_H, PT);
+
+    // 2. North-Right Wing Walls
+    addWallSegment(5.2, -19.8, 11.8, -19.8, PART_H, PT);
+    addWallSegment(5.6, -15.8, 5.6,  -9.6,  PART_H, PT);
+
+    // 3. MONUMENTAL CENTRAL CURVED GALLERY WALL (Sweeping 12.5m Radius Architectural Arc)
+    const curveCenter = { x: 10.2, z: -1.0 };
+    const curveRadius = 12.6;
+    const arcStart = Math.PI - 0.78;
+    const arcEnd = Math.PI + 0.78;
+    const arcSteps = 12;
     const curvePoints = [];
     for (let i = 0; i <= arcSteps; i++) {
       const a = arcStart + (arcEnd - arcStart) * (i / arcSteps);
       curvePoints.push({ x: curveCenter.x + Math.cos(a) * curveRadius, z: curveCenter.z + Math.sin(a) * curveRadius, angle: a });
     }
     for (let i = 0; i < arcSteps; i++) {
-      addWallSegment(curvePoints[i].x, curvePoints[i].z, curvePoints[i + 1].x, curvePoints[i + 1].z, PART_H, PT);
+      addWallSegment(curvePoints[i].x, curvePoints[i].z, curvePoints[i + 1].x, curvePoints[i + 1].z, PART_H + 0.5, PT, darkWallMat);
     }
 
-    addWallSegment(3.8, 3.6, 3.8, 9.6, PART_H, PT);
-    addWallSegment(3.4, 12.8, 7.0, 12.8, PART_H, PT);
-    addWallSegment(-6.4, 9.4, 0.2, 9.4, PART_H, PT);
-    addWallSegment(-3.1, 9.4, -3.1, 15.2, PART_H, PT);
+    // 4. South-Right Wing Walls
+    addWallSegment(6.8, 6.2,  6.8,  14.2, PART_H, PT);
+    addWallSegment(6.2, 19.6, 12.2, 19.6, PART_H, PT);
 
-    const eastPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.95, 1.25), wallMat);
-    eastPlinth.position.set(W2 - 0.55, 0.475, -0.6);
-    eastPlinth.castShadow = true;
-    eastPlinth.receiveShadow = true;
-    scene.add(eastPlinth);
-    wallColliders.push({ x1: W2 - 0.55, z1: -1.2, x2: W2 - 0.55, z2: 0.0, halfThick: 0.5 });
+    // 5. South-Left T-Wall
+    addWallSegment(-11.4, 14.2, -2.2, 14.2, PART_H, PT);
+    addWallSegment(-6.8,  14.2, -6.8, 21.8, PART_H, PT);
 
     // =========================================================================
-    // 7. FOUR BLACK LEATHER MUSEUM BENCHES
+    // 7. GRAND ATRIUM CENTERPIECE: MARBLE REFLECTING POOL + GOLDEN RING SCULPTURE
+    // =========================================================================
+    const poolPos = { x: 7.2, z: -1.0 };
+    const poolGroup = new THREE.Group();
+    poolGroup.position.set(poolPos.x, 0, poolPos.z);
+
+    // Outer marble basin rim
+    const basinRim = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.3, 0.42, 40), marbleMat);
+    basinRim.position.y = 0.21;
+    basinRim.castShadow = true;
+    basinRim.receiveShadow = true;
+    poolGroup.add(basinRim);
+
+    // Shimmering dark-teal reflective water surface
+    const waterMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(2.82, 36),
+      new THREE.MeshPhysicalMaterial({ color: 0x1a383f, roughness: 0.06, metalness: 0.2, clearcoat: 1.0 })
+    );
+    waterMesh.rotation.x = -Math.PI / 2;
+    waterMesh.position.y = 0.43;
+    poolGroup.add(waterMesh);
+
+    // Central marble pedestal rising from water
+    const sculpPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.85, 1.25, 24), marbleMat);
+    sculpPedestal.position.y = 0.625;
+    sculpPedestal.castShadow = true;
+    poolGroup.add(sculpPedestal);
+
+    // Animated Interlocking Golden Brass Rings Sculpture ("Forever")
+    const sculptureGroup = new THREE.Group();
+    sculptureGroup.position.y = 2.45;
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.065, 20, 64), brassMat);
+    ring1.castShadow = true;
+    sculptureGroup.add(ring1);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.05, 18, 54), brassMat);
+    ring2.rotation.y = Math.PI / 2;
+    ring2.castShadow = true;
+    sculptureGroup.add(ring2);
+    const coreOrb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 20), new THREE.MeshBasicMaterial({ color: 0xfff2d2 }));
+    sculptureGroup.add(coreOrb);
+    poolGroup.add(sculptureGroup);
+
+    // Subtle warm glow from the sculpture
+    const poolLight = new THREE.PointLight(0xffdca0, 0.65, 14);
+    poolLight.position.y = 2.4;
+    poolGroup.add(poolLight);
+    scene.add(poolGroup);
+
+    // =========================================================================
+    // 8. ARCHITECTURAL INDOOR OLIVE TREES IN MARBLE PLANTERS
+    // =========================================================================
+    const treeColliders = [];
+    function addIndoorTree(x, z, scale = 1) {
+      const g = new THREE.Group();
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.5, 0.78, 20), marbleMat);
+      pot.position.y = 0.39;
+      pot.castShadow = true;
+      pot.receiveShadow = true;
+      g.add(pot);
+
+      const soil = new THREE.Mesh(new THREE.CircleGeometry(0.56, 16), new THREE.MeshStandardMaterial({ color: 0x3b2f26, roughness: 0.95 }));
+      soil.rotation.x = -Math.PI / 2;
+      soil.position.y = 0.785;
+      g.add(soil);
+
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c4636, roughness: 0.9 });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.11, 2.2, 10), barkMat);
+      trunk.position.y = 1.8;
+      trunk.rotation.z = 0.05;
+      trunk.castShadow = true;
+      g.add(trunk);
+
+      const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x4f6847, roughness: 0.8 });
+      const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x627c57, roughness: 0.8 });
+      const clusters = [
+        [0, 3.1, 0, 0.92], [-0.55, 2.75, 0.35, 0.68], [0.58, 2.8, -0.25, 0.72],
+        [0.18, 3.45, 0.35, 0.62], [-0.35, 3.25, -0.45, 0.65], [0.45, 2.55, 0.45, 0.55]
+      ];
+      clusters.forEach(([cx, cy, cz, r], i) => {
+        const blob = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), i % 2 === 0 ? leafMat1 : leafMat2);
+        blob.position.set(cx, cy, cz);
+        blob.scale.set(1.1, 0.78, 1.05);
+        blob.castShadow = true;
+        g.add(blob);
+      });
+
+      g.position.set(x, 0, z);
+      g.scale.setScalar(scale);
+      scene.add(g);
+      treeColliders.push({ x, z, r: 0.72 * scale });
+    }
+
+    // Placed in wide sunlit corners & open promenade bays
+    addIndoorTree(-12.8, -24.5, 1.15);
+    addIndoorTree( 12.8, -24.5, 1.15);
+    addIndoorTree(-12.6,  -1.0, 1.25);
+    addIndoorTree( 12.8,  24.2, 1.15);
+    addIndoorTree(-12.8,  24.2, 1.15);
+    addIndoorTree(  1.2, -10.5, 1.0);
+    addIndoorTree(  1.5,   9.5, 1.0);
+
+    // =========================================================================
+    // 9. FLOATING GOLDEN SUNBEAM DUST MOTES (Makes the Atrium Feel Alive)
+    // =========================================================================
+    const moteCount = 260;
+    const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      motePos[i * 3]     = (Math.random() - 0.5) * (ROOM_W - 4);
+      motePos[i * 3 + 1] = 1.0 + Math.random() * (OUTER_H - 1.5);
+      motePos[i * 3 + 2] = (Math.random() - 0.5) * (ROOM_D - 4);
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({ color: 0xffe9be, size: 0.08, transparent: true, opacity: 0.55 });
+    const motes = new THREE.Points(moteGeo, moteMat);
+    scene.add(motes);
+
+    // =========================================================================
+    // 10. SLEEK BLACK LEATHER MUSEUM BENCHES (6 Scenic Spots)
     // =========================================================================
     const benches = [];
-    function createBlackBench(x, z, rotY, length = 2.5) {
+    function createBlackBench(x, z, rotY, length = 2.7) {
       const g = new THREE.Group();
-      const cushion = new THREE.Mesh(new THREE.BoxGeometry(length, 0.14, 0.68), leatherMat);
-      cushion.position.y = 0.47;
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(length, 0.15, 0.74), leatherMat);
+      cushion.position.y = 0.48;
       cushion.castShadow = true;
       cushion.receiveShadow = true;
       g.add(cushion);
 
-      [-length * 0.25, 0, length * 0.25].forEach(sx => {
-        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.145, 0.685), darkMetalMat);
-        seam.position.set(sx, 0.47, 0);
-        g.add(seam);
-      });
-      [-length / 2 + 0.26, length / 2 - 0.26].forEach(lx => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.4, 0.58), darkMetalMat);
-        leg.position.set(lx, 0.2, 0);
+      // Brass base trim
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(length - 0.08, 0.03, 0.68), brassMat);
+      trim.position.y = 0.39;
+      g.add(trim);
+
+      [-length / 2 + 0.3, length / 2 - 0.3].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.38, 0.6), darkMetalMat);
+        leg.position.set(lx, 0.19, 0);
         leg.castShadow = true;
         g.add(leg);
       });
@@ -571,8 +840,8 @@
       g.rotation.y = rotY;
       scene.add(g);
 
-      const leftOff = new THREE.Vector3(-0.44, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
-      const rightOff = new THREE.Vector3(0.44, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+      const leftOff = new THREE.Vector3(-0.46, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+      const rightOff = new THREE.Vector3(0.46, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
       benches.push({
         pos: new THREE.Vector3(x, 0, z),
         rotY,
@@ -581,81 +850,106 @@
       });
     }
 
-    createBlackBench(2.6, -2.5, -Math.PI / 2, 2.3);
-    createBlackBench(2.6,  0.4, -Math.PI / 2, 2.3);
-    createBlackBench(4.8, -0.6,  Math.PI / 2, 2.1);
-    createBlackBench(-3.8, 7.3,  0,           2.2);
+    createBlackBench(0, -21.2, Math.PI, 3.0);            // Facing North Hero Wall
+    createBlackBench(2.4, -3.5, -Math.PI / 2, 2.5);      // Facing Curved Wall (North)
+    createBlackBench(2.4,  1.5, -Math.PI / 2, 2.5);      // Facing Curved Wall (South)
+    createBlackBench(11.8, -1.0, Math.PI / 2, 2.6);      // Facing Pool & Sunset View
+    createBlackBench(-8.2, -1.0, -Math.PI / 2, 2.8);     // West Grand Promenade
+    createBlackBench(-6.8, 10.6, 0, 2.6);                // South-Left Gallery
 
     // =========================================================================
-    // 8. 32 MUSEUM FRAMES
+    // 11. 36 ARTISTICALLY CURATED MUSEUM FRAMES (Vibrant Fine-Art Placeholders)
     // =========================================================================
     const clickableFrames = [];
     const textureLoader = new THREE.TextureLoader();
+
+    const palettes = [
+      ["#d9b99b", "#8c5e48", "#f3e6d8"], ["#9bb1bc", "#3c5464", "#e6eef2"],
+      ["#c9a6a1", "#784c4a", "#f2e4e1"], ["#aeb8a2", "#4c5c43", "#eaf0e4"],
+      ["#d6c293", "#7d683a", "#f5eedc"], ["#b4a6c2", "#554566", "#ede8f2"]
+    ];
 
     function createPlaceholderTexture(photo, aspect) {
       const c = document.createElement("canvas");
       c.width = aspect > 1 ? 1024 : 768;
       c.height = aspect > 1 ? 680 : 960;
       const ctx = c.getContext("2d");
+      const pal = palettes[(photo.id - 1) % palettes.length];
+
+      // Soft fine-art abstract backdrop so the museum feels vibrant immediately
       const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
-      grad.addColorStop(0, "#e8e4dc");
-      grad.addColorStop(1, "#d3cdc1");
+      grad.addColorStop(0, pal[2]);
+      grad.addColorStop(1, pal[0]);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, c.width, c.height);
-      ctx.strokeStyle = "rgba(35,35,42,0.14)";
+
+      // Minimalist organic gallery arch / circle motif
+      ctx.fillStyle = pal[1];
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath();
+      ctx.arc(c.width * 0.5, c.height * 0.44, Math.min(c.width, c.height) * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = "rgba(35,35,42,0.16)";
       ctx.lineWidth = 4;
-      ctx.strokeRect(32, 32, c.width - 64, c.height - 64);
-      ctx.fillStyle = "#26262b";
+      ctx.strokeRect(36, 36, c.width - 72, c.height - 72);
+
+      ctx.fillStyle = "#1e1e24";
       ctx.font = "600 46px -apple-system, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`PHOTO ${String(photo.id).padStart(2, "0")}`, c.width / 2, c.height / 2 - 10);
-      ctx.fillStyle = "#5c5c66";
+      ctx.fillText(`PHOTO ${String(photo.id).padStart(2, "0")}`, c.width / 2, c.height / 2 - 8);
+
+      ctx.fillStyle = "#484852";
       ctx.font = "400 26px -apple-system, sans-serif";
-      ctx.fillText(photo.title, c.width / 2, c.height / 2 + 38);
+      ctx.fillText(photo.title, c.width / 2, c.height / 2 + 40);
+
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
       return { tex, dataUrl: c.toDataURL() };
     }
 
     let photoIdx = 0;
-    function mountFrame(x, y, z, rotY, w, h) {
+    function mountFrame(x, y, z, rotY, w, h, goldFrame = false) {
       if (photoIdx >= PHOTOS.length) return;
       const photo = PHOTOS[photoIdx++];
       const group = new THREE.Group();
 
       const outer = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.16, h + 0.16, 0.065),
-        new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.45, metalness: 0.2 })
+        new THREE.BoxGeometry(w + 0.18, h + 0.18, 0.08),
+        goldFrame ? brassMat : new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.42, metalness: 0.22 })
       );
       outer.castShadow = true;
       group.add(outer);
 
-      const mat = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.06, h + 0.06), new THREE.MeshStandardMaterial({ color: 0xfbfaf7, roughness: 0.92 }));
-      mat.position.z = 0.035;
+      const mat = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.07, h + 0.07), new THREE.MeshStandardMaterial({ color: 0xfbfaf7, roughness: 0.92 }));
+      mat.position.z = 0.042;
       group.add(mat);
 
       const ph = createPlaceholderTexture(photo, w / h);
-      const artMat = new THREE.MeshStandardMaterial({ map: ph.tex, roughness: 0.35, metalness: 0.02 });
-      const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, h - 0.1), artMat);
-      artMesh.position.z = 0.038;
+      const artMat = new THREE.MeshStandardMaterial({ map: ph.tex, roughness: 0.34, metalness: 0.02 });
+      const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.12, h - 0.12), artMat);
+      artMesh.position.z = 0.045;
       group.add(artMesh);
 
       const glass = new THREE.Mesh(
-        new THREE.PlaneGeometry(w + 0.05, h + 0.05),
+        new THREE.PlaneGeometry(w + 0.06, h + 0.06),
         new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.05, roughness: 0.08, clearcoat: 1.0 })
       );
-      glass.position.z = 0.042;
+      glass.position.z = 0.049;
       group.add(glass);
 
-      const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.012), new THREE.MeshStandardMaterial({ color: 0xedeae3, roughness: 0.7 }));
-      plaque.position.set(w / 2 + 0.24, -h / 2 + 0.2, 0.008);
+      // Brass museum label plaque
+      const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.015), brassMat);
+      plaque.position.set(w / 2 + 0.28, -h / 2 + 0.22, 0.01);
       group.add(plaque);
 
+      // Warm wall-wash light pool
       const wash = new THREE.Mesh(
-        new THREE.PlaneGeometry(w + 1.4, h + 1.8),
+        new THREE.PlaneGeometry(w + 1.8, h + 2.2),
         new THREE.MeshBasicMaterial({ map: spotWashTex, transparent: true, depthWrite: false })
       );
-      wash.position.set(0, 0.25, -0.015);
+      wash.position.set(0, 0.32, -0.018);
       group.add(wash);
 
       photo._displayUrl = ph.dataUrl;
@@ -675,53 +969,58 @@
       scene.add(group);
     }
 
-    const Y_EYE = 2.05, OFF = PT / 2 + 0.04;
-    mountFrame(-4.6, 2.25, -D2 + 0.24, 0, 2.2, 2.2);
-    mountFrame( 0.0, 2.25, -D2 + 0.24, 0, 2.4, 2.2);
-    mountFrame( 4.6, 2.25, -D2 + 0.24, 0, 2.2, 2.2);
-    [-13.5, -9.0, -4.5, 0.0, 4.5, 9.0, 14.0].forEach(z => mountFrame(-W2 + 0.24, Y_EYE, z, Math.PI / 2, 1.75, 2.15));
-    mountFrame(-4.6, Y_EYE, -11.4 + OFF, 0, 1.55, 1.65);
-    mountFrame(-2.2, Y_EYE, -11.4 + OFF, 0, 1.55, 1.65);
-    mountFrame(-4.8, Y_EYE, -11.4 - OFF, Math.PI, 1.4, 1.55);
-    mountFrame(-2.0, Y_EYE, -11.4 - OFF, Math.PI, 1.4, 1.55);
-    mountFrame(4.5, Y_EYE, -13.4 + OFF, 0, 2.0, 1.85);
-    mountFrame(2.8 - OFF, Y_EYE, -8.8, -Math.PI / 2, 2.1, 1.85);
-    mountFrame(2.8 + OFF, Y_EYE, -8.8,  Math.PI / 2, 2.1, 1.85);
+    const Y_EYE = 2.3;
+    const OFF = PT / 2 + 0.05;
 
-    [1, 5, 8].forEach(segIdx => {
+    // 1. North Monumental Hero Wall (3 Grand Gold-Framed Centerpieces) [1–3]
+    mountFrame(-4.6, 3.1, -D2 + 0.64, 0, 3.0, 3.6, true);
+    mountFrame( 0.0, 3.1, -D2 + 0.64, 0, 3.6, 3.6, true);
+    mountFrame( 4.6, 3.1, -D2 + 0.64, 0, 3.0, 3.6, true);
+
+    // 2. West Solid Wall Piers (6 Large Portraits) [4–9]
+    [-24.5, -12.0, -9.0, 4.8, 8.2, 22.0].forEach(z => mountFrame(-W2 + 0.28, Y_EYE, z, Math.PI / 2, 2.2, 2.7));
+
+    // 3. East Solid Wall Piers (6 Large Portraits) [10–15]
+    [-24.5, -12.0, -9.0, 4.8, 8.2, 22.0].forEach(z => mountFrame(W2 - 0.28, Y_EYE, z, -Math.PI / 2, 2.2, 2.7));
+
+    // 4. Monumental Central Curved Wall (5 Inner Concave + 5 Outer Convex) [16–25]
+    [1, 3, 5, 7, 10].forEach(segIdx => {
       const p1 = curvePoints[segIdx], p2 = curvePoints[segIdx + 1];
       const mx = (p1.x + p2.x) / 2, mz = (p1.z + p2.z) / 2;
       const ang = (p1.angle + p2.angle) / 2;
       const inNx = -Math.cos(ang), inNz = -Math.sin(ang);
-      mountFrame(mx + inNx * (OFF + 0.02), Y_EYE, mz + inNz * (OFF + 0.02), Math.atan2(inNx, inNz), 1.55, 1.85);
-      mountFrame(mx - inNx * (OFF + 0.02), Y_EYE, mz - inNz * (OFF + 0.02), Math.atan2(-inNx, -inNz), 1.55, 1.85);
+      mountFrame(mx + inNx * (OFF + 0.03), 2.4, mz + inNz * (OFF + 0.03), Math.atan2(inNx, inNz), 2.0, 2.4, true);
+      mountFrame(mx - inNx * (OFF + 0.03), 2.4, mz - inNz * (OFF + 0.03), Math.atan2(-inNx, -inNz), 2.0, 2.4, false);
     });
 
-    mountFrame(W2 - 0.24, Y_EYE, -4.6, -Math.PI / 2, 1.9, 2.0);
-    mountFrame(W2 - 0.24, 2.25,  -0.6, -Math.PI / 2, 2.2, 1.75);
-    mountFrame(W2 - 0.24, Y_EYE,  3.8, -Math.PI / 2, 1.9, 2.0);
-    mountFrame(3.8 - OFF, Y_EYE,  6.6, -Math.PI / 2, 2.2, 1.85);
-    mountFrame(5.2, Y_EYE, 12.8 + OFF, 0, 2.0, 1.75);
-    mountFrame(5.2, Y_EYE, 12.8 - OFF, Math.PI, 2.0, 1.75);
-    mountFrame(-4.8, Y_EYE, 9.4 + OFF, 0, 1.9, 1.75);
-    mountFrame(-1.4, Y_EYE, 9.4 + OFF, 0, 1.9, 1.75);
-    mountFrame(-3.1, Y_EYE, 9.4 - OFF, Math.PI, 2.2, 1.85);
+    // 5. North-Left T-Wall (4 Frames) [26–29]
+    mountFrame(-9.0, Y_EYE, -16.2 + OFF, 0, 2.2, 2.4);
+    mountFrame(-4.6, Y_EYE, -16.2 + OFF, 0, 2.2, 2.4);
+    mountFrame(-9.2, Y_EYE, -16.2 - OFF, Math.PI, 2.0, 2.3);
+    mountFrame(-4.4, Y_EYE, -16.2 - OFF, Math.PI, 2.0, 2.3);
+
+    // 6. North-Right Wing Walls (3 Frames) [30–32]
+    mountFrame(8.5, Y_EYE, -19.8 + OFF, 0, 2.6, 2.4);
+    mountFrame(5.6 - OFF, Y_EYE, -12.7, -Math.PI / 2, 2.5, 2.4);
+    mountFrame(5.6 + OFF, Y_EYE, -12.7,  Math.PI / 2, 2.5, 2.4);
+
+    // 7. South-Left T-Wall & South-Right Wing (4 Frames) [33–36]
+    mountFrame(-9.0, Y_EYE, 14.2 + OFF, 0, 2.3, 2.4);
+    mountFrame(-4.6, Y_EYE, 14.2 + OFF, 0, 2.3, 2.4);
+    mountFrame(6.8 - OFF, Y_EYE, 10.2, -Math.PI / 2, 2.6, 2.4);
+    mountFrame(9.2, Y_EYE, 19.6 + OFF, 0, 2.6, 2.4);
 
     // =========================================================================
-    // 9. EXPRESSIVE COUPLE MATCHING YOUR REFERENCE IMAGE
-    //    - Him: Tan open blazer + white crew tee + swept dark hair + stubble
-    //    - Her: Cream off-the-shoulder top w/ thin straps + wavy chestnut hair
+    // 12. EXPRESSIVE COUPLE (Matching Your Reference Portrait)
     // =========================================================================
     function createFaceTexture(isFemale) {
       const c = document.createElement("canvas");
       c.width = 512; c.height = 512;
       const ctx = c.getContext("2d");
 
-      // Warm skin base
       ctx.fillStyle = isFemale ? "#f3cbb2" : "#ebc0a3";
       ctx.fillRect(0, 0, 512, 512);
 
-      // Soft cheek blush
       const addBlush = (cx, cy, r, alpha) => {
         const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
         g.addColorStop(0, `rgba(225, 125, 115, ${alpha})`);
@@ -732,13 +1031,12 @@
       addBlush(188, 290, 40, isFemale ? 0.34 : 0.14);
       addBlush(324, 290, 40, isFemale ? 0.34 : 0.14);
 
-      // Subtle jawline stubble for him
       if (!isFemale) {
-        const sg = ctx.createLinearGradient(0, 320, 0, 460);
-        sg.addColorStop(0, "rgba(52, 38, 30, 0)");
-        sg.addColorStop(0.5, "rgba(52, 38, 30, 0.18)");
-        sg.addColorStop(1, "rgba(52, 38, 30, 0.28)");
-        ctx.fillStyle = sg;
+        const stg = ctx.createLinearGradient(0, 320, 0, 460);
+        stg.addColorStop(0, "rgba(52, 38, 30, 0)");
+        stg.addColorStop(0.5, "rgba(52, 38, 30, 0.18)");
+        stg.addColorStop(1, "rgba(52, 38, 30, 0.28)");
+        ctx.fillStyle = stg;
         ctx.fillRect(140, 320, 232, 145);
         for (let i = 0; i < 600; i++) {
           ctx.fillStyle = "rgba(42, 30, 22, 0.16)";
@@ -746,72 +1044,42 @@
         }
       }
 
-      // Expressive Eyebrows
       ctx.strokeStyle = isFemale ? "#4a3022" : "#241711";
       ctx.lineWidth = isFemale ? 8 : 13;
       ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(166, 212); ctx.quadraticCurveTo(198, 200, 226, 209); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(286, 209); ctx.quadraticCurveTo(314, 200, 346, 212); ctx.stroke();
 
-      // Eyes (large warm brown eyes with catchlights)
       const drawEye = (cx, cy, dir) => {
-        // Sclera
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
         ctx.ellipse(cx, cy, isFemale ? 23 : 20, isFemale ? 17 : 12, 0, 0, Math.PI * 2);
         ctx.fill();
-
-        // Warm dark brown iris
         ctx.fillStyle = "#2d1a12";
-        ctx.beginPath();
-        ctx.arc(cx, cy + 1, isFemale ? 14 : 11, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Pupil
+        ctx.beginPath(); ctx.arc(cx, cy + 1, isFemale ? 14 : 11, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#120a07";
-        ctx.beginPath();
-        ctx.arc(cx, cy + 1, isFemale ? 7 : 6, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Bright catchlight
+        ctx.beginPath(); ctx.arc(cx, cy + 1, isFemale ? 7 : 6, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.beginPath(); ctx.arc(cx - 4, cy - 4, isFemale ? 4.2 : 3.2, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(cx + 5, cy + 4, 2, 0, Math.PI * 2); ctx.fill();
-
-        // Upper lash line
         ctx.strokeStyle = "#1a110d";
         ctx.lineWidth = isFemale ? 6.5 : 5;
-        ctx.beginPath();
-        ctx.moveTo(cx - 24, cy - 2);
-        ctx.quadraticCurveTo(cx, cy - (isFemale ? 22 : 16), cx + 24, cy - 2);
-        ctx.stroke();
-
-        // Subtle wing lash for her
+        ctx.beginPath(); ctx.moveTo(cx - 24, cy - 2); ctx.quadraticCurveTo(cx, cy - (isFemale ? 22 : 16), cx + 24, cy - 2); ctx.stroke();
         if (isFemale) {
           ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(cx + dir * 21, cy - 4);
-          ctx.lineTo(cx + dir * 29, cy - 11);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + dir * 21, cy - 4); ctx.lineTo(cx + dir * 29, cy - 11); ctx.stroke();
         }
       };
       drawEye(200, 248, -1);
       drawEye(312, 248, 1);
 
-      // Gentle Smile
       ctx.strokeStyle = isFemale ? "#9b4d4a" : "#7e4a3d";
       ctx.lineWidth = isFemale ? 5.5 : 5;
       ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(222, 338);
-      ctx.quadraticCurveTo(256, 358, 290, 336);
-      ctx.stroke();
-
+      ctx.beginPath(); ctx.moveTo(222, 338); ctx.quadraticCurveTo(256, 358, 290, 336); ctx.stroke();
       if (isFemale) {
         ctx.fillStyle = "rgba(215, 118, 112, 0.35)";
-        ctx.beginPath();
-        ctx.ellipse(256, 344, 24, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.ellipse(256, 344, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
       }
 
       const tex = new THREE.CanvasTexture(c);
@@ -834,20 +1102,16 @@
 
     function createWaveLock(points, radius, mat) {
       const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[1], p[2])));
-      const geo = new THREE.TubeGeometry(curve, 18, radius, 10, false);
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, radius, 10, false), mat);
       mesh.castShadow = true;
       return mesh;
     }
 
     function createCoupleMember(isFemale) {
       const root = new THREE.Group();
-
       const skinMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0xf3cbb2 : 0xebc0a3, roughness: 0.56, metalness: 0.02 });
       const faceMat = new THREE.MeshStandardMaterial({ map: createFaceTexture(isFemale), roughness: 0.52, metalness: 0.02 });
       const hairMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0x6b452e : 0x2a1c14, roughness: 0.58, metalness: 0.08 });
-
-      // Outfits from your reference image
       const whiteTeeMat = new THREE.MeshStandardMaterial({ color: 0xf6f5f2, roughness: 0.85 });
       const blazerMat = new THREE.MeshStandardMaterial({ color: 0xb49a7c, roughness: 0.78 });
       const creamTopMat = new THREE.MeshStandardMaterial({ color: 0xf1ede5, roughness: 0.82 });
@@ -857,7 +1121,6 @@
       const body = new THREE.Group();
       root.add(body);
 
-      // Pelvis
       const pelvis = createLatheLimb(isFemale ? [0.01, 0.138, 0.168, 0.155, 0.12] : [0.01, 0.135, 0.155, 0.15, 0.138], 0.22, pantsMat, 22);
       pelvis.position.y = 1.02;
       pelvis.scale.set(1.08, 1, 0.72);
@@ -868,7 +1131,6 @@
       body.add(upperBody);
 
       if (isFemale) {
-        // HER OUTFIT: Cream off-the-shoulder top + bare upper chest/shoulders + thin straps
         const torsoSkin = createLatheLimb([0.055, 0.132, 0.145, 0.135], 0.16, skinMat, 22);
         torsoSkin.position.y = 0.49;
         torsoSkin.scale.set(1.12, 1, 0.66);
@@ -879,37 +1141,26 @@
         creamTorso.scale.set(1.12, 1, 0.67);
         upperBody.add(creamTorso);
 
-        // Bare sculpted shoulders
         [-1, 1].forEach(s => {
           const sh = new THREE.Mesh(new THREE.SphereGeometry(0.064, 16, 16), skinMat);
           sh.position.set(s * 0.172, 0.425, 0);
           sh.scale.set(0.95, 1.0, 0.88);
           sh.castShadow = true;
           upperBody.add(sh);
-
-          // Delicate thin spaghetti strap over each shoulder
-          const strap = createWaveLock([
-            [s * 0.095, 0.34, 0.088],
-            [s * 0.105, 0.465, 0.02],
-            [s * 0.095, 0.34, -0.085]
-          ], 0.008, creamTopMat);
-          upperBody.add(strap);
+          upperBody.add(createWaveLock([[s * 0.095, 0.34, 0.088], [s * 0.105, 0.465, 0.02], [s * 0.095, 0.34, -0.085]], 0.008, creamTopMat));
         });
       } else {
-        // HIS OUTFIT: White crew-neck t-shirt + open tan/taupe blazer with lapels
         const tee = createLatheLimb([0.068, 0.178, 0.184, 0.162, 0.144, 0.138], 0.49, whiteTeeMat, 24);
         tee.position.y = 0.49;
         tee.scale.set(1.12, 1, 0.65);
         upperBody.add(tee);
 
-        // Open blazer shell (back + left/right front panels)
         const blazerBack = new THREE.Mesh(new THREE.CylinderGeometry(0.188, 0.156, 0.5, 20, 1, true, Math.PI * 0.22, Math.PI * 1.56), blazerMat);
         blazerBack.position.y = 0.24;
         blazerBack.scale.set(1.14, 1, 0.72);
         blazerBack.castShadow = true;
         upperBody.add(blazerBack);
 
-        // Blazer lapels on front
         [-1, 1].forEach(s => {
           const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.28, 0.025), blazerMat);
           lapel.position.set(s * 0.095, 0.32, 0.125);
@@ -926,23 +1177,20 @@
         });
       }
 
-      // Neck
       const neck = createLatheLimb([0.05, 0.047, 0.053, 0.062], 0.12, skinMat, 18);
       neck.position.y = 0.59;
       upperBody.add(neck);
 
-      // Sculpted Head with Painted Expressive Face Texture
       const headGroup = new THREE.Group();
       headGroup.position.set(0, 0.67, 0.01);
       upperBody.add(headGroup);
 
       const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.105, 28, 24), faceMat);
       headSphere.scale.set(0.92, 1.12, 0.98);
-      headSphere.rotation.y = -Math.PI / 2; // Align center of painted canvas to +Z front
+      headSphere.rotation.y = -Math.PI / 2;
       headSphere.castShadow = true;
       headGroup.add(headSphere);
 
-      // Subtle sculpted nose & ears
       const nose = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.032, 8), skinMat);
       nose.position.set(0, -0.004, 0.102);
       nose.rotation.x = Math.PI * 0.22;
@@ -955,84 +1203,61 @@
         headGroup.add(ear);
       });
 
-      // --- HAIR MATCHING YOUR REFERENCE IMAGE ---
-      const crownHair = new THREE.Mesh(
-        new THREE.SphereGeometry(0.109, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
-        hairMat
-      );
+      const crownHair = new THREE.Mesh(new THREE.SphereGeometry(0.109, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
       crownHair.position.set(0, 0.015, -0.008);
       crownHair.scale.set(0.96, 1.12, 1.04);
       crownHair.castShadow = true;
       headGroup.add(crownHair);
 
       if (isFemale) {
-        // Long flowing wavy chestnut hair (parted on side, draping over shoulders & back)
         const backCurtain = createLatheLimb([0.095, 0.118, 0.128, 0.116, 0.095, 0.055], 0.46, hairMat, 22);
         backCurtain.position.set(0, 0.03, -0.042);
         backCurtain.scale.set(1.06, 1, 0.72);
         headGroup.add(backCurtain);
-
-        // Sweeping side-parted wave locks framing her face & flowing over chest/shoulders
         headGroup.add(createWaveLock([[-0.02, 0.115, 0.03], [-0.095, 0.05, 0.05], [-0.115, -0.08, 0.04], [-0.105, -0.24, 0.06], [-0.08, -0.37, 0.075]], 0.038, hairMat));
         headGroup.add(createWaveLock([[ 0.01, 0.115, 0.03], [ 0.092, 0.05, 0.045], [ 0.112, -0.08, 0.025], [ 0.105, -0.23, 0.04], [ 0.09, -0.35, 0.055]], 0.034, hairMat));
         headGroup.add(createWaveLock([[-0.04, 0.10, -0.01], [-0.125, -0.04, -0.02], [-0.135, -0.21, -0.01], [-0.11, -0.38, 0.01]], 0.042, hairMat));
         headGroup.add(createWaveLock([[ 0.04, 0.10, -0.01], [ 0.122, -0.04, -0.02], [ 0.128, -0.21, -0.02], [ 0.10, -0.36, -0.01]], 0.038, hairMat));
       } else {
-        // Stylish swept dark brown men's hair with volume & side-swept fringe
         const topSweep = new THREE.Mesh(new THREE.SphereGeometry(0.095, 18, 16), hairMat);
         topSweep.position.set(0.012, 0.082, 0.018);
         topSweep.scale.set(1.12, 0.62, 1.18);
         topSweep.rotation.z = -0.12;
         topSweep.castShadow = true;
         headGroup.add(topSweep);
-
-        // Tapered sides & back
         const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.082, 0.11, 18), hairMat);
         backHair.position.set(0, -0.015, -0.026);
         headGroup.add(backHair);
-
-        // Swept front hair strands
         headGroup.add(createWaveLock([[-0.06, 0.095, 0.05], [-0.01, 0.115, 0.085], [0.065, 0.095, 0.065]], 0.024, hairMat));
       }
 
-      // Articulated Arms
       const shoulderX = isFemale ? 0.172 : 0.215;
       function makeArm(side) {
         const shoulder = new THREE.Group();
         shoulder.position.set(side * (shoulderX + 0.012), 0.42, 0);
-
         if (isFemale) {
-          // Bare upper shoulder then off-the-shoulder cream sleeve
           shoulder.add(createLatheLimb([0.044, 0.041], 0.075, skinMat, 14));
-          const sleeveUpper = createLatheLimb([0.045, 0.042, 0.037, 0.034], 0.22, creamTopMat, 14);
-          sleeveUpper.position.y = -0.07;
-          shoulder.add(sleeveUpper);
+          const su = createLatheLimb([0.045, 0.042, 0.037, 0.034], 0.22, creamTopMat, 14);
+          su.position.y = -0.07;
+          shoulder.add(su);
         } else {
           shoulder.add(createLatheLimb([0.058, 0.054, 0.049, 0.044], 0.29, blazerMat, 14));
         }
-
         const elbow = new THREE.Group();
         elbow.position.y = -0.29;
         shoulder.add(elbow);
-        elbow.add(createLatheLimb(
-          isFemale ? [0.034, 0.032, 0.026, 0.022] : [0.044, 0.04, 0.034, 0.029],
-          0.26, isFemale ? creamTopMat : blazerMat, 14
-        ));
-
+        elbow.add(createLatheLimb(isFemale ? [0.034, 0.032, 0.026, 0.022] : [0.044, 0.04, 0.034, 0.029], 0.26, isFemale ? creamTopMat : blazerMat, 14));
         const hand = new THREE.Mesh(new THREE.SphereGeometry(isFemale ? 0.027 : 0.033, 12, 12), skinMat);
         hand.position.y = -0.285;
         hand.scale.set(0.75, 1.45, 0.55);
         hand.castShadow = true;
         elbow.add(hand);
-
         shoulder.rotation.z = side * 0.06;
         upperBody.add(shoulder);
         return { shoulder, elbow };
       }
-      const leftArm = makeArm(-1);
-      const rightArm = makeArm(1);
+      const leftArm = makeArm(-1), rightArm = makeArm(1);
 
-      // Articulated Legs
       function makeLeg(side) {
         const hip = new THREE.Group();
         hip.position.set(side * (isFemale ? 0.088 : 0.095), 0.89, 0);
@@ -1041,7 +1266,6 @@
         knee.position.y = -0.43;
         hip.add(knee);
         knee.add(createLatheLimb(isFemale ? [0.047, 0.052, 0.04, 0.03] : [0.053, 0.058, 0.045, 0.035], 0.41, pantsMat, 16));
-
         const shoe = new THREE.Group();
         shoe.position.set(0, -0.42, 0.035);
         const heel = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.062, 0.14), shoeMat);
@@ -1054,14 +1278,12 @@
         toe.castShadow = true;
         shoe.add(toe);
         knee.add(shoe);
-
         body.add(hip);
         return { hip, knee };
       }
-      const leftLeg = makeLeg(-1);
-      const rightLeg = makeLeg(1);
+      const leftLeg = makeLeg(-1), rightLeg = makeLeg(1);
 
-      root.scale.setScalar(isFemale ? 0.95 : 1.04);
+      root.scale.setScalar(isFemale ? 0.96 : 1.05);
       root.userData = { body, upperBody, headGroup, leftArm, rightArm, leftLeg, rightLeg, walkCycle: 0, breathPhase: Math.random() * 6 };
       scene.add(root);
       return root;
@@ -1069,15 +1291,13 @@
 
     const boyfriend = createCoupleMember(false);
     const girlfriend = createCoupleMember(true);
-
-    boyfriend.position.set(0.35, 0, 14.5);
-    girlfriend.position.set(-0.45, 0, 14.6);
+    boyfriend.position.set(0.4, 0, 22.5);
+    girlfriend.position.set(-0.45, 0, 22.7);
 
     function animateHuman(avatar, isMoving, isSitting, headTurnTarget, dt) {
       const u = avatar.userData;
       u.breathPhase += dt * 1.9;
       const breath = Math.sin(u.breathPhase) * 0.008;
-
       u.headGroup.rotation.y = THREE.MathUtils.lerp(u.headGroup.rotation.y, isMoving ? 0 : headTurnTarget, 0.08);
 
       if (isSitting) {
@@ -1094,18 +1314,18 @@
       } else {
         u.body.position.y = THREE.MathUtils.lerp(u.body.position.y, isMoving ? Math.abs(Math.sin(u.walkCycle)) * 0.025 : 0, 0.2);
         if (isMoving) {
-          u.walkCycle += dt * 8.2;
+          u.walkCycle += dt * 9.0;
           const s = Math.sin(u.walkCycle), c = Math.cos(u.walkCycle);
-          u.leftLeg.hip.rotation.x = s * 0.48;
-          u.rightLeg.hip.rotation.x = -s * 0.48;
-          u.leftLeg.knee.rotation.x = Math.max(0, -c * 0.62);
-          u.rightLeg.knee.rotation.x = Math.max(0, c * 0.62);
-          u.leftArm.shoulder.rotation.x = -s * 0.36;
-          u.rightArm.shoulder.rotation.x = s * 0.36;
+          u.leftLeg.hip.rotation.x = s * 0.52;
+          u.rightLeg.hip.rotation.x = -s * 0.52;
+          u.leftLeg.knee.rotation.x = Math.max(0, -c * 0.65);
+          u.rightLeg.knee.rotation.x = Math.max(0, c * 0.65);
+          u.leftArm.shoulder.rotation.x = -s * 0.38;
+          u.rightArm.shoulder.rotation.x = s * 0.38;
           u.leftArm.elbow.rotation.x = -0.22 - Math.max(0, -s * 0.22);
           u.rightArm.elbow.rotation.x = -0.22 - Math.max(0, s * 0.22);
           u.upperBody.rotation.y = s * 0.07;
-          u.upperBody.rotation.x = 0.04;
+          u.upperBody.rotation.x = 0.05;
         } else {
           u.leftLeg.hip.rotation.x = THREE.MathUtils.lerp(u.leftLeg.hip.rotation.x, 0, 0.16);
           u.rightLeg.hip.rotation.x = THREE.MathUtils.lerp(u.rightLeg.hip.rotation.x, 0, 0.16);
@@ -1122,11 +1342,12 @@
     }
 
     // =========================================================================
-    // 10. COLLISION SOLVER
+    // 13. COLLISION SOLVER (Walls + Reflecting Pool + Trees)
     // =========================================================================
-    function resolveCollisions(pos, radius = 0.42) {
-      pos.x = THREE.MathUtils.clamp(pos.x, -W2 + 0.65, W2 - 0.65);
-      pos.z = THREE.MathUtils.clamp(pos.z, -D2 + 0.65, D2 - 0.65);
+    function resolveCollisions(pos, radius = 0.45) {
+      pos.x = THREE.MathUtils.clamp(pos.x, -W2 + 0.8, W2 - 0.8);
+      pos.z = THREE.MathUtils.clamp(pos.z, -D2 + 2.2, D2 - 0.8);
+
       for (let pass = 0; pass < 2; pass++) {
         for (const w of wallColliders) {
           const vx = w.x2 - w.x1, vz = w.z2 - w.z1;
@@ -1140,18 +1361,80 @@
             pos.z += (dz / dist) * (minDist - dist);
           }
         }
+        // Central reflecting pool collision
+        const pdx = pos.x - poolPos.x, pdz = pos.z - poolPos.z;
+        const pDist = Math.hypot(pdx, pdz), pMin = 3.4 + radius;
+        if (pDist < pMin && pDist > 0.0001) {
+          pos.x = poolPos.x + (pdx / pDist) * pMin;
+          pos.z = poolPos.z + (pdz / pDist) * pMin;
+        }
+        // Tree planters collision
+        for (const tr of treeColliders) {
+          const tdx = pos.x - tr.x, tdz = pos.z - tr.z;
+          const tDist = Math.hypot(tdx, tdz), tMin = tr.r + radius;
+          if (tDist < tMin && tDist > 0.0001) {
+            pos.x = tr.x + (tdx / tDist) * tMin;
+            pos.z = tr.z + (tdz / tDist) * tMin;
+          }
+        }
       }
     }
 
     // =========================================================================
-    // 11. CONTROLS, JOYSTICK, CAMERA & OVERHEAD LAYOUT VIEW
+    // 14. LIVE 2D MINI-MAP RENDERER
     // =========================================================================
-    const keys = { w: false, a: false, s: false, d: false };
+    const mmCanvas = document.getElementById("minimap");
+    const mmCtx = mmCanvas.getContext("2d");
+    const zoneBadge = document.getElementById("zone-badge");
+
+    function updateMiniMap() {
+      const w = mmCanvas.width, h = mmCanvas.height;
+      mmCtx.clearRect(0, 0, w, h);
+      mmCtx.fillStyle = "rgba(255, 255, 255, 0.06)";
+      mmCtx.fillRect(0, 0, w, h);
+
+      const toX = x => ((x + W2) / ROOM_W) * (w - 8) + 4;
+      const toY = z => ((z + D2) / ROOM_D) * (h - 8) + 4;
+
+      // Draw walls
+      mmCtx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      mmCtx.lineWidth = 2;
+      mapWalls.forEach(seg => {
+        mmCtx.beginPath();
+        mmCtx.moveTo(toX(seg.x1), toY(seg.z1));
+        mmCtx.lineTo(toX(seg.x2), toY(seg.z2));
+        mmCtx.stroke();
+      });
+
+      // Reflecting pool
+      mmCtx.fillStyle = "rgba(100, 190, 210, 0.55)";
+      mmCtx.beginPath();
+      mmCtx.arc(toX(poolPos.x), toY(poolPos.z), 8, 0, Math.PI * 2);
+      mmCtx.fill();
+
+      // Couple live marker
+      mmCtx.fillStyle = "#f5d38c";
+      mmCtx.beginPath();
+      mmCtx.arc(toX(boyfriend.position.x), toY(boyfriend.position.z), 4, 0, Math.PI * 2);
+      mmCtx.fill();
+
+      // Update current gallery wing name
+      const z = boyfriend.position.z, x = boyfriend.position.x;
+      if (z < -16) zoneBadge.textContent = "North Hero Hall";
+      else if (z > 15) zoneBadge.textContent = "South Grand Entrance";
+      else if (x < -3) zoneBadge.textContent = "West Sunlit Promenade";
+      else zoneBadge.textContent = "Central Atrium & Reflecting Pool";
+    }
+
+    // =========================================================================
+    // 15. CONTROLS, JOYSTICK, CAMERA & LIGHTBOX
+    // =========================================================================
+    const keys = { w: false, a: false, s: false, d: false, shift: false };
     const joyVec = { x: 0, y: 0 };
 
     let camYaw = 0;
-    let camPitch = 0.22;
-    let camDist = 4.4;
+    let camPitch = 0.2;
+    let camDist = 5.0;
     let overviewMode = false;
     let sittingBench = null;
     let activeBenchPrompt = null;
@@ -1170,6 +1453,7 @@
       if (k === "s" || k === "arrowdown") keys.s = true;
       if (k === "a" || k === "arrowleft") keys.a = true;
       if (k === "d" || k === "arrowright") keys.d = true;
+      if (k === "shift") keys.shift = true;
       if (k === "e") toggleSit();
       if (k === "escape") closeModal();
     });
@@ -1179,6 +1463,7 @@
       if (k === "s" || k === "arrowdown") keys.s = false;
       if (k === "a" || k === "arrowleft") keys.a = false;
       if (k === "d" || k === "arrowright") keys.d = false;
+      if (k === "shift") keys.shift = false;
     });
 
     const joyZone = document.getElementById("joystick-zone");
@@ -1212,7 +1497,6 @@
 
     let orbitPointerId = null;
     let downPos = { x: 0, y: 0 }, lastPos = { x: 0, y: 0 };
-
     renderer.domElement.addEventListener("pointerdown", (e) => {
       orbitPointerId = e.pointerId;
       downPos = { x: e.clientX, y: e.clientY };
@@ -1221,7 +1505,7 @@
     window.addEventListener("pointermove", (e) => {
       if (e.pointerId !== orbitPointerId || overviewMode) return;
       camYaw -= (e.clientX - lastPos.x) * 0.0055;
-      camPitch = Math.max(0.05, Math.min(0.75, camPitch + (e.clientY - lastPos.y) * 0.0045));
+      camPitch = Math.max(0.04, Math.min(0.75, camPitch + (e.clientY - lastPos.y) * 0.0045));
       lastPos = { x: e.clientX, y: e.clientY };
     });
     window.addEventListener("pointerup", (e) => {
@@ -1230,7 +1514,7 @@
       if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < 8) checkFrameClick(e.clientX, e.clientY);
     });
     window.addEventListener("wheel", (e) => {
-      camDist = Math.max(2.2, Math.min(8.5, camDist + e.deltaY * 0.004));
+      camDist = Math.max(2.4, Math.min(10.5, camDist + e.deltaY * 0.004));
     });
     document.getElementById("cam-toggle").addEventListener("click", () => { camYaw += Math.PI; });
 
@@ -1263,7 +1547,7 @@
     modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
 
     // =========================================================================
-    // 12. ANIMATION LOOP
+    // 16. ANIMATION LOOP
     // =========================================================================
     function lerpAngle(a, b, t) {
       let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
@@ -1275,6 +1559,14 @@
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Gently rotate the central golden atrium sculpture & drift sunbeam motes
+      ring1.rotation.y = elapsed * 0.35;
+      ring1.rotation.x = Math.sin(elapsed * 0.4) * 0.18;
+      ring2.rotation.y = -elapsed * 0.5;
+      ring2.rotation.z = Math.cos(elapsed * 0.35) * 0.25;
+      motes.position.y = Math.sin(elapsed * 0.25) * 0.28;
 
       let playerMoving = false, partnerMoving = false;
 
@@ -1296,22 +1588,22 @@
         if (Math.hypot(inputX, inputY) > 0.08) {
           move.addScaledVector(forward, inputY).addScaledVector(right, inputX);
           if (move.length() > 1) move.normalize();
-          boyfriend.position.addScaledVector(move, 4.2 * dt);
-          resolveCollisions(boyfriend.position, 0.42);
+          const speed = (keys.shift ? 8.2 : 5.6) * dt;
+          boyfriend.position.addScaledVector(move, speed);
+          resolveCollisions(boyfriend.position, 0.45);
           boyfriend.rotation.y = lerpAngle(boyfriend.rotation.y, Math.atan2(move.x, move.z), 0.18);
           playerMoving = true;
         }
 
-        // Girlfriend walks closely on his left side (matching your reference pose)
-        const sideOff = new THREE.Vector3(-0.78, 0, -0.18).applyAxisAngle(new THREE.Vector3(0, 1, 0), boyfriend.rotation.y);
+        const sideOff = new THREE.Vector3(-0.82, 0, -0.18).applyAxisAngle(new THREE.Vector3(0, 1, 0), boyfriend.rotation.y);
         const goal = boyfriend.position.clone().add(sideOff);
-        resolveCollisions(goal, 0.4);
+        resolveCollisions(goal, 0.42);
 
         const toGoal = goal.sub(girlfriend.position);
-        if (toGoal.length() > 0.14) {
-          const step = Math.min(toGoal.length(), 4.1 * dt);
+        if (toGoal.length() > 0.15) {
+          const step = Math.min(toGoal.length(), (keys.shift ? 8.0 : 5.5) * dt);
           girlfriend.position.addScaledVector(toGoal.clone().normalize(), step);
-          resolveCollisions(girlfriend.position, 0.4);
+          resolveCollisions(girlfriend.position, 0.42);
           girlfriend.rotation.y = lerpAngle(girlfriend.rotation.y, Math.atan2(toGoal.x, toGoal.z), 0.14);
           partnerMoving = true;
         } else {
@@ -1320,7 +1612,7 @@
 
         activeBenchPrompt = null;
         for (const b of benches) {
-          if (boyfriend.position.distanceTo(b.pos) < 2.3) { activeBenchPrompt = b; break; }
+          if (boyfriend.position.distanceTo(b.pos) < 2.8) { activeBenchPrompt = b; break; }
         }
         if (activeBenchPrompt) {
           actionPrompt.textContent = "Sit together (E)";
@@ -1330,25 +1622,25 @@
         }
       }
 
-      // Warmly glance toward each other when standing still or sitting
       animateHuman(boyfriend, playerMoving, !!sittingBench, -0.28, dt);
       animateHuman(girlfriend, partnerMoving, !!sittingBench, 0.28, dt);
+      updateMiniMap();
 
       if (overviewMode) {
-        camera.position.lerp(new THREE.Vector3(0, 27, 24), 0.1);
+        camera.position.lerp(new THREE.Vector3(0, 44, 38), 0.08);
         camera.lookAt(0, 0, -2);
       } else {
         const focus = boyfriend.position.clone().lerp(girlfriend.position, 0.5);
-        focus.y = sittingBench ? 1.4 : 1.55;
+        focus.y = sittingBench ? 1.45 : 1.6;
 
         const desiredCam = new THREE.Vector3(
           focus.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
           focus.y + Math.sin(camPitch) * camDist,
           focus.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
         );
-        desiredCam.x = THREE.MathUtils.clamp(desiredCam.x, -W2 + 0.5, W2 - 0.5);
-        desiredCam.z = THREE.MathUtils.clamp(desiredCam.z, -D2 + 0.5, D2 - 0.5);
-        desiredCam.y = THREE.MathUtils.clamp(desiredCam.y, 0.85, OUTER_H - 0.4);
+        desiredCam.x = THREE.MathUtils.clamp(desiredCam.x, -W2 + 0.7, W2 - 0.7);
+        desiredCam.z = THREE.MathUtils.clamp(desiredCam.z, -D2 + 0.7, D2 - 0.7);
+        desiredCam.y = THREE.MathUtils.clamp(desiredCam.y, 0.9, OUTER_H - 0.8);
 
         camera.position.lerp(desiredCam, 0.14);
         camera.lookAt(focus);
