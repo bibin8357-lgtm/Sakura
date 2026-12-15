@@ -2,206 +2,300 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Our Memory Museum</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
       overflow: hidden;
-      background: #111;
+      background: #0e0e11;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #fff;
+      color: #f5f5f7;
       touch-action: none;
     }
     #canvas-container { width: 100vw; height: 100vh; position: relative; }
 
-    /* Top HUD */
+    /* Landscape Orientation Prompt (shown only on portrait mobile screens) */
+    #rotate-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 12, 15, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      gap: 16px;
+    }
+    .phone-icon {
+      width: 48px;
+      height: 78px;
+      border: 2.5px solid #e5e5ea;
+      border-radius: 10px;
+      position: relative;
+      animation: rotateHint 2.2s ease-in-out infinite;
+    }
+    .phone-icon::after {
+      content: "";
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 3px;
+      background: #e5e5ea;
+      border-radius: 2px;
+    }
+    @keyframes rotateHint {
+      0%, 20% { transform: rotate(0deg); }
+      55%, 85% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+    #rotate-overlay h2 { font-size: 20px; font-weight: 600; letter-spacing: 0.2px; }
+    #rotate-overlay p { font-size: 14px; color: #b5b5bf; max-width: 300px; line-height: 1.5; }
+    .rotate-actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+    .btn-primary, .btn-ghost {
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary { background: #f5f5f7; color: #111; }
+    .btn-ghost { background: rgba(255,255,255,0.1); color: #f5f5f7; border: 1px solid rgba(255,255,255,0.18); }
+
+    @media (orientation: portrait) and (max-width: 900px) {
+      #rotate-overlay.active { display: flex; }
+    }
+
+    /* Top Landscape HUD */
     #hud-top {
       position: fixed;
-      top: 16px;
-      left: 16px;
-      right: 16px;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      right: max(16px, env(safe-area-inset-right));
       display: flex;
       justify-content: space-between;
       align-items: center;
       pointer-events: none;
       z-index: 10;
     }
+    .hud-group { display: flex; gap: 8px; align-items: center; }
     .pill {
       pointer-events: auto;
-      background: rgba(18, 18, 22, 0.72);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(16, 16, 20, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 8px 14px;
+      padding: 7px 14px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12.5px;
       color: #f4f4f6;
       display: flex;
       align-items: center;
       gap: 8px;
+      cursor: default;
     }
-    .pill strong { font-weight: 600; letter-spacing: 0.3px; }
-    .hint-desktop { opacity: 0.75; font-size: 12px; }
+    button.pill { cursor: pointer; transition: background 0.15s; }
+    button.pill:hover { background: rgba(34, 34, 42, 0.85); }
+    .hint-desktop { opacity: 0.72; font-size: 11.5px; }
 
-    /* Floating interaction prompt (Sit / Stand) */
-    #action-prompt {
+    /* Romantic Centerpiece Banner */
+    #love-banner {
       position: fixed;
-      bottom: 92px;
+      top: 58px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(18, 18, 22, 0.85);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      color: #fff;
-      padding: 10px 20px;
+      background: rgba(250, 249, 246, 0.94);
+      color: #18181b;
+      padding: 9px 22px;
       border-radius: 999px;
-      font-size: 14px;
+      font-size: 13.5px;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      display: none;
+      z-index: 12;
+      white-space: nowrap;
+    }
+
+    /* Action Prompt (Sit / Stand) */
+    #action-prompt {
+      position: fixed;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      right: max(22px, env(safe-area-inset-right));
+      background: rgba(16, 16, 20, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fff;
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-size: 13.5px;
       font-weight: 500;
       cursor: pointer;
       display: none;
       z-index: 15;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    #action-prompt:active { transform: translateX(-50%) scale(0.96); }
-
-    /* Floating romantic note when sitting at centerpiece */
-    #love-banner {
-      position: fixed;
-      top: 72px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(255, 255, 255, 0.94);
-      color: #1a1a1f;
-      padding: 10px 20px;
-      border-radius: 14px;
-      font-size: 14px;
-      font-weight: 500;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
-      display: none;
-      z-index: 12;
-      text-align: center;
-      max-width: 85vw;
     }
 
-    /* Mobile D-Pad */
-    #mobile-controls {
+    /* Smooth Virtual Thumbstick (Bottom Left, ideal for Landscape Mobile) */
+    #joystick-zone {
       position: fixed;
-      bottom: 20px;
-      left: 20px;
-      display: grid;
-      grid-template-columns: 48px 48px 48px;
-      grid-template-rows: 48px 48px;
-      gap: 6px;
-      z-index: 15;
-    }
-    .ctrl-btn {
-      background: rgba(18, 18, 22, 0.65);
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: max(20px, env(safe-area-inset-left));
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(18, 18, 22, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 12px;
-      color: #fff;
-      font-size: 18px;
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 15;
       display: flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
       touch-action: none;
     }
-    .ctrl-btn:active, .ctrl-btn.active { background: rgba(255, 255, 255, 0.28); }
-    #btn-up { grid-column: 2; grid-row: 1; }
-    #btn-left { grid-column: 1; grid-row: 2; }
-    #btn-down { grid-column: 2; grid-row: 2; }
-    #btn-right { grid-column: 3; grid-row: 2; }
+    #joystick-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      pointer-events: none;
+      transition: transform 0.06s linear;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      #joystick-zone { opacity: 0.45; }
+      #joystick-zone:hover { opacity: 0.9; }
+    }
+    @media (max-width: 920px) {
+      .hint-desktop { display: none; }
+    }
 
-    /* Photo Lightbox Modal */
+    /* Landscape Photo Lightbox Modal */
     #photo-modal {
       position: fixed;
       inset: 0;
-      background: rgba(10, 10, 14, 0.86);
-      backdrop-filter: blur(12px);
+      background: rgba(10, 10, 14, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 30;
-      padding: 20px;
+      z-index: 40;
+      padding: 18px;
     }
     #photo-modal.open { display: flex; }
     .modal-card {
-      background: #fafafa;
+      background: #f8f7f4;
       color: #16161a;
-      padding: 18px 18px 22px;
-      border-radius: 6px;
-      max-width: 520px;
+      border: 8px solid #161619;
+      border-radius: 4px;
+      max-width: 820px;
+      max-height: 88vh;
       width: 100%;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
-      border: 8px solid #1a1a1d;
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+      padding: 18px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
       position: relative;
-      text-align: center;
+      align-items: center;
     }
-    .modal-card img {
-      width: 100%;
-      max-height: 62vh;
+    .modal-img-wrap {
+      flex: 1.35;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #eceae4;
+      max-height: 76vh;
+      overflow: hidden;
+    }
+    .modal-img-wrap img {
+      max-width: 100%;
+      max-height: 76vh;
       object-fit: contain;
-      background: #ececef;
       display: block;
-      margin-bottom: 14px;
     }
-    .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
-    .modal-date { font-size: 12px; color: #6b6b76; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
-    .modal-note { font-size: 14px; color: #2d2d34; line-height: 1.5; }
+    .modal-info {
+      flex: 0.85;
+      text-align: left;
+      padding: 6px 4px;
+    }
+    .modal-date { font-size: 11px; color: #70707a; text-transform: uppercase; letter-spacing: 1.4px; margin-bottom: 6px; }
+    .modal-title { font-size: 20px; font-weight: 700; margin-bottom: 10px; color: #141418; }
+    .modal-note { font-size: 14px; color: #35353d; line-height: 1.6; }
     #close-modal {
       position: absolute;
-      top: -18px;
-      right: -18px;
-      width: 36px;
-      height: 36px;
+      top: -16px;
+      right: -16px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       border: none;
-      background: #1a1a1d;
+      background: #161619;
       color: #fff;
-      font-size: 18px;
+      font-size: 16px;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
     }
-
-    @media (min-width: 900px) {
-      #mobile-controls { opacity: 0.55; }
-    }
-    @media (max-width: 700px) {
-      .hint-desktop { display: none; }
+    @media (max-width: 620px) {
+      .modal-card { flex-direction: column; gap: 12px; overflow-y: auto; }
+      .modal-info { text-align: center; }
     }
   </style>
 </head>
 <body>
+  <!-- Landscape Orientation Prompt -->
+  <div id="rotate-overlay" class="active">
+    <div class="phone-icon"></div>
+    <h2>Rotate to Landscape</h2>
+    <p>This 3D museum is designed in widescreen landscape for the best gallery view.</p>
+    <div class="rotate-actions">
+      <button class="btn-primary" id="btn-fullscreen-landscape">Enter Landscape</button>
+      <button class="btn-ghost" id="btn-continue-portrait">Continue Anyway</button>
+    </div>
+  </div>
+
   <div id="canvas-container"></div>
 
   <div id="hud-top">
     <div class="pill">
       <strong>Our Memory Museum</strong>
-      <span class="hint-desktop">• WASD to walk • Drag to look • Click any photo • E to sit</span>
+      <span class="hint-desktop">• WASD to walk • Drag to orbit • Click any frame • E to sit</span>
     </div>
-    <button class="pill" id="cam-toggle" style="cursor:pointer;">Switch View</button>
+    <div class="hud-group">
+      <button class="pill" id="cam-toggle">Flip View</button>
+      <button class="pill" id="fs-toggle">Fullscreen</button>
+    </div>
   </div>
 
   <div id="love-banner">This is all for you ❤️</div>
   <button id="action-prompt">Sit together (E)</button>
 
-  <div id="mobile-controls">
-    <button class="ctrl-btn" id="btn-up">▲</button>
-    <button class="ctrl-btn" id="btn-left">◀</button>
-    <button class="ctrl-btn" id="btn-down">▼</button>
-    <button class="ctrl-btn" id="btn-right">▶</button>
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
   </div>
 
   <div id="photo-modal">
     <div class="modal-card">
       <button id="close-modal">✕</button>
-      <img id="modal-img" src="" alt="Memory" />
-      <div class="modal-title" id="modal-title"></div>
-      <div class="modal-date" id="modal-date"></div>
-      <div class="modal-note" id="modal-note"></div>
+      <div class="modal-img-wrap">
+        <img id="modal-img" src="" alt="Memory" />
+      </div>
+      <div class="modal-info">
+        <div class="modal-date" id="modal-date"></div>
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-note" id="modal-note"></div>
+      </div>
     </div>
   </div>
 
@@ -211,374 +305,719 @@
   <script>
     // =========================================================================
     // 1. EDIT YOUR PHOTOS & NOTES HERE
-    // Put your image files in a folder named "photos" in your GitHub repo,
-    // then set src to 'photos/1.jpg', 'photos/2.jpg', etc.
-    // Leave src as '' to show the clean numbered gallery placeholder.
+    // Upload images to a "photos/" folder in your GitHub repo and set src
+    // to 'photos/1.jpg', 'photos/2.jpg', etc. Leave '' for numbered placeholders.
     // =========================================================================
-    const MUSEUM_TITLE_NOTE = "This is all for you ❤️";
+    const MUSEUM_BANNER_TEXT = "This is all for you ❤️";
 
     const PHOTOS = [
-      // North Wall - Matte Black Hero Feature Wall (2 Large Portraits)
-      { id: 1,  src: "", title: "Our Favorite Moment", date: "Memory 01", note: "Add your love note for photo 1 here." },
-      { id: 2,  src: "", title: "Always Us",           date: "Memory 02", note: "Add your love note for photo 2 here." },
+      // North Monumental Black Wall (2 Hero Portraits)
+      { id: 1,  src: "", title: "Our Favorite Moment", date: "Gallery 01", note: "Add your memory note for photo 1 here." },
+      { id: 2,  src: "", title: "Always Us",           date: "Gallery 02", note: "Add your memory note for photo 2 here." },
 
-      // North Wall - Left & Right White Wings (4 Portraits)
-      { id: 3,  src: "", title: "First Day",           date: "Memory 03", note: "Add your love note for photo 3 here." },
-      { id: 4,  src: "", title: "Little Smiles",       date: "Memory 04", note: "Add your love note for photo 4 here." },
-      { id: 5,  src: "", title: "Golden Hour",         date: "Memory 05", note: "Add your love note for photo 5 here." },
-      { id: 6,  src: "", title: "My Safe Place",       date: "Memory 06", note: "Add your love note for photo 6 here." },
+      // North Wall - Left & Right Plaster Wings (6 Portraits)
+      { id: 3,  src: "", title: "First Day",           date: "Gallery 03", note: "Add your memory note for photo 3 here." },
+      { id: 4,  src: "", title: "Little Smiles",       date: "Gallery 04", note: "Add your memory note for photo 4 here." },
+      { id: 5,  src: "", title: "Quiet Evening",       date: "Gallery 05", note: "Add your memory note for photo 5 here." },
+      { id: 6,  src: "", title: "Golden Hour",         date: "Gallery 06", note: "Add your memory note for photo 6 here." },
+      { id: 7,  src: "", title: "My Safe Place",       date: "Gallery 07", note: "Add your memory note for photo 7 here." },
+      { id: 8,  src: "", title: "Unforgettable",       date: "Gallery 08", note: "Add your memory note for photo 8 here." },
 
-      // East Wall - Centerpiece Wide Cinema Frame + 2 Flanking Frames
-      { id: 7,  src: "", title: "Holding Hands Forever", date: "Centerpiece", note: "Every moment with you is my favorite memory." },
-      { id: 8,  src: "", title: "Sweet Escape",        date: "Memory 08", note: "Add your love note for photo 8 here." },
-      { id: 9,  src: "", title: "Together",            date: "Memory 09", note: "Add your love note for photo 9 here." },
+      // East Wall - Wide Cinema Centerpiece + 2 Flanking Portraits
+      { id: 9,  src: "", title: "Holding Hands Forever", date: "Centerpiece", note: "Every moment with you is my favorite memory." },
+      { id: 10, src: "", title: "Sweet Escape",          date: "Gallery 10", note: "Add your memory note for photo 10 here." },
+      { id: 11, src: "", title: "Together",              date: "Gallery 11", note: "Add your memory note for photo 11 here." },
 
-      // West Wall - Long Gallery Walk (5 Frames)
-      { id: 10, src: "", title: "Memory 10",           date: "Memory 10", note: "Add your love note for photo 10 here." },
-      { id: 11, src: "", title: "Memory 11",           date: "Memory 11", note: "Add your love note for photo 11 here." },
-      { id: 12, src: "", title: "Memory 12",           date: "Memory 12", note: "Add your love note for photo 12 here." },
-      { id: 13, src: "", title: "Memory 13",           date: "Memory 13", note: "Add your love note for photo 13 here." },
-      { id: 14, src: "", title: "Memory 14",           date: "Memory 14", note: "Add your love note for photo 14 here." },
+      // West Wall - 3 Large Exhibition Frames
+      { id: 12, src: "", title: "Memory 12",           date: "Gallery 12", note: "Add your memory note for photo 12 here." },
+      { id: 13, src: "", title: "Memory 13",           date: "Gallery 13", note: "Add your memory note for photo 13 here." },
+      { id: 14, src: "", title: "Memory 14",           date: "Gallery 14", note: "Add your memory note for photo 14 here." },
 
-      // South Wall - Back Gallery (4 Frames)
-      { id: 15, src: "", title: "Memory 15",           date: "Memory 15", note: "Add your love note for photo 15 here." },
-      { id: 16, src: "", title: "Memory 16",           date: "Memory 16", note: "Add your love note for photo 16 here." },
-      { id: 17, src: "", title: "Memory 17",           date: "Memory 17", note: "Add your love note for photo 17 here." },
-      { id: 18, src: "", title: "Memory 18",           date: "Memory 18", note: "Add your love note for photo 18 here." }
+      // South Wall - Panoramic Back Gallery (6 Frames)
+      { id: 15, src: "", title: "Memory 15",           date: "Gallery 15", note: "Add your memory note for photo 15 here." },
+      { id: 16, src: "", title: "Memory 16",           date: "Gallery 16", note: "Add your memory note for photo 16 here." },
+      { id: 17, src: "", title: "Memory 17",           date: "Gallery 17", note: "Add your memory note for photo 17 here." },
+      { id: 18, src: "", title: "Memory 18",           date: "Gallery 18", note: "Add your memory note for photo 18 here." },
+      { id: 19, src: "", title: "Memory 19",           date: "Gallery 19", note: "Add your memory note for photo 19 here." },
+      { id: 20, src: "", title: "Memory 20",           date: "Gallery 20", note: "Add your memory note for photo 20 here." }
     ];
 
     // =========================================================================
-    // 2. SCENE, CAMERA & RENDERER SETUP
+    // 2. LANDSCAPE FULLSCREEN & ORIENTATION HANDLERS
+    // =========================================================================
+    const rotateOverlay = document.getElementById("rotate-overlay");
+    document.getElementById("btn-continue-portrait").addEventListener("click", () => {
+      rotateOverlay.classList.remove("active");
+    });
+    async function enterLandscapeFullscreen() {
+      try {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock("landscape");
+        }
+      } catch (_) {}
+      rotateOverlay.classList.remove("active");
+    }
+    document.getElementById("btn-fullscreen-landscape").addEventListener("click", enterLandscapeFullscreen);
+    document.getElementById("fs-toggle").addEventListener("click", () => {
+      if (!document.fullscreenElement) enterLandscapeFullscreen();
+      else if (document.exitFullscreen) document.exitFullscreen();
+    });
+
+    // =========================================================================
+    // 3. SCENE, CAMERA & CINEMATIC RENDERER
     // =========================================================================
     const container = document.getElementById("canvas-container");
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x16161a);
-    scene.fog = new THREE.Fog(0xebeae6, 22, 46);
+    scene.background = new THREE.Color(0x141418);
+    scene.fog = new THREE.Fog(0xe7e5df, 24, 52);
 
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 100);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
     container.appendChild(renderer.domElement);
 
     // =========================================================================
-    // 3. LIGHTING (Bright Minimalist Gallery + Warm Spots)
+    // 4. PROCEDURAL PBR TEXTURES (Real Stone Floor, Plaster, Oak, Spot Wash)
     // =========================================================================
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xd8d5ce, 0.9);
+    function makeStoneFloorTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#e6e3dc";
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Fine travertine / terrazzo mineral grain
+      for (let i = 0; i < 6000; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const v = 205 + Math.floor(Math.random() * 35);
+        ctx.fillStyle = `rgba(${v},${v - 2},${v - 6},0.22)`;
+        ctx.fillRect(x, y, 2, 2);
+      }
+      // Subtle large architectural slab joints
+      ctx.strokeStyle = "rgba(120,115,108,0.18)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, 255, 255);
+      ctx.strokeRect(256, 1, 255, 255);
+      ctx.strokeRect(1, 256, 255, 255);
+      ctx.strokeRect(256, 256, 255, 255);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(9, 5);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function makePlasterTexture(baseHex) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 3200; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.035)";
+        ctx.fillRect(x, y, 3, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 2);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function makeOakTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#cbb089";
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 2) {
+        const shade = Math.sin(y * 0.18) * 10 + (Math.random() * 8 - 4);
+        ctx.fillStyle = `rgb(${202 + shade}, ${174 + shade * 0.85}, ${134 + shade * 0.7})`;
+        ctx.fillRect(0, y, 256, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function makeSpotWashTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(128, 70, 10, 128, 128, 125);
+      g.addColorStop(0, "rgba(255, 245, 224, 0.28)");
+      g.addColorStop(0.55, "rgba(255, 242, 215, 0.09)");
+      g.addColorStop(1, "rgba(255, 242, 215, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    const spotWashTex = makeSpotWashTexture();
+
+    // =========================================================================
+    // 5. GALLERY LIGHTING (Soft Architectural Skylight + Warm Accents)
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xc8c3b9, 0.78);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff9f0, 0.55);
-    dirLight.position.set(6, 12, 8);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(2048, 2048);
-    dirLight.shadow.camera.left = -16;
-    dirLight.shadow.camera.right = 16;
-    dirLight.shadow.camera.top = 16;
-    dirLight.shadow.camera.bottom = -16;
-    scene.add(dirLight);
+    const keyLight = new THREE.DirectionalLight(0xfff8ec, 0.72);
+    keyLight.position.set(8, 14, 7);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -20;
+    keyLight.shadow.camera.right = 20;
+    keyLight.shadow.camera.top = 14;
+    keyLight.shadow.camera.bottom = -14;
+    keyLight.shadow.bias = -0.0004;
+    scene.add(keyLight);
 
-    // Warm accent point lights along the gallery ceiling
-    const lightPositions = [
-      [0, 5.2, -9], [-7, 5.2, -9], [7, 5.2, -9],
-      [8.5, 5.2, 0], [-8.5, 5.2, 0], [0, 5.2, 8.5]
-    ];
-    lightPositions.forEach(([x, y, z]) => {
-      const pl = new THREE.PointLight(0xfff4e2, 0.35, 16);
-      pl.position.set(x, y, z);
-      scene.add(pl);
+    // Warm gallery pools across the wide landscape hall
+    [[-10, 5.1, -5], [0, 5.1, -5.5], [10, 5.1, -5], [12.5, 5.1, 0], [-12.5, 5.1, 0], [0, 5.1, 5.5]].forEach(([x, y, z]) => {
+      const p = new THREE.PointLight(0xfff1dc, 0.32, 18, 1.5);
+      p.position.set(x, y, z);
+      scene.add(p);
     });
 
     // =========================================================================
-    // 4. GALLERY ARCHITECTURE
+    // 6. LANDSCAPE GRAND GALLERY ARCHITECTURE (34m Wide x 18m Deep)
     // =========================================================================
-    const ROOM_W = 24;
-    const ROOM_D = 26;
-    const ROOM_H = 6.2;
+    const ROOM_W = 34;
+    const ROOM_D = 18;
+    const ROOM_H = 5.8;
 
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4f3ef, roughness: 0.88 });
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0xebe9e4, roughness: 0.55, metalness: 0.05 });
-    const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x1c1c20, roughness: 0.9 });
-    const blackWallMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.82 });
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: makeStoneFloorTexture(),
+      roughness: 0.34,
+      metalness: 0.06
+    });
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: makePlasterTexture("#f3f1ec"),
+      roughness: 0.88,
+      metalness: 0.01
+    });
+    const blackWallMat = new THREE.MeshStandardMaterial({
+      map: makePlasterTexture("#17171a"),
+      roughness: 0.78,
+      metalness: 0.05
+    });
+    const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1f, roughness: 0.92 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x131317, roughness: 0.38, metalness: 0.65 });
+    const oakMat = new THREE.MeshStandardMaterial({ map: makeOakTexture(), roughness: 0.55, metalness: 0.04 });
 
-    // Floor
+    // Floor & Ceiling
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    // Ceiling
     const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), ceilingMat);
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.y = ROOM_H;
     scene.add(ceiling);
 
-    // Outer Walls
+    // Recessed Diffused Skylight Strips in the Ceiling
+    const skylightMat = new THREE.MeshBasicMaterial({ color: 0xfffaf0 });
+    [-9, 0, 9].forEach(x => {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 8.2), skylightMat);
+      strip.rotation.x = Math.PI / 2;
+      strip.position.set(x, ROOM_H - 0.02, 0);
+      scene.add(strip);
+    });
+
+    // Outer Walls + Recessed Shadow-Gap Baseboards
     function makeWall(w, h, x, y, z, ry) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
       m.position.set(x, y, z);
       m.rotation.y = ry;
       m.receiveShadow = true;
       scene.add(m);
-    }
-    makeWall(ROOM_W, ROOM_H, 0, ROOM_H / 2, -ROOM_D / 2, 0);               // North
-    makeWall(ROOM_W, ROOM_H, 0, ROOM_H / 2, ROOM_D / 2, Math.PI);          // South
-    makeWall(ROOM_D, ROOM_H, -ROOM_W / 2, ROOM_H / 2, 0, Math.PI / 2);     // West
-    makeWall(ROOM_D, ROOM_H, ROOM_W / 2, ROOM_H / 2, 0, -Math.PI / 2);     // East
 
-    // North Wall: Matte-Black Feature Panel + Raised White Plinth (like your reference)
-    const accentPanel = new THREE.Mesh(new THREE.BoxGeometry(9.6, 5.4, 0.16), blackWallMat);
-    accentPanel.position.set(0, 3.1, -ROOM_D / 2 + 0.08);
+      // Subtle dark architectural skirting strip
+      const skirt = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.14), metalMat);
+      skirt.position.set(x, 0.07, z);
+      skirt.rotation.y = ry;
+      const normal = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+      skirt.position.addScaledVector(normal, 0.01);
+      scene.add(skirt);
+    }
+    makeWall(ROOM_W, ROOM_H, 0, ROOM_H / 2, -ROOM_D / 2, 0);             // North
+    makeWall(ROOM_W, ROOM_H, 0, ROOM_H / 2, ROOM_D / 2, Math.PI);        // South
+    makeWall(ROOM_D, ROOM_H, -ROOM_W / 2, ROOM_H / 2, 0, Math.PI / 2);   // West
+    makeWall(ROOM_D, ROOM_H, ROOM_W / 2, ROOM_H / 2, 0, -Math.PI / 2);   // East
+
+    // North Monumental Matte-Black Feature Wall + Stone Plinth + Warm Under-Glow
+    const accentPanel = new THREE.Mesh(new THREE.BoxGeometry(10.2, 5.3, 0.2), blackWallMat);
+    accentPanel.position.set(0, 2.95, -ROOM_D / 2 + 0.1);
+    accentPanel.castShadow = true;
     accentPanel.receiveShadow = true;
     scene.add(accentPanel);
 
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.45, 1.3), wallMat);
-    plinth.position.set(0, 0.225, -ROOM_D / 2 + 0.65);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.42, 1.35), wallMat);
+    plinth.position.set(0, 0.21, -ROOM_D / 2 + 0.68);
     plinth.castShadow = true;
     plinth.receiveShadow = true;
     scene.add(plinth);
 
-    // Dark Track Lighting Rails on Ceiling
-    const trackMat = new THREE.MeshStandardMaterial({ color: 0x0e0e11, metalness: 0.4, roughness: 0.5 });
-    [[-8.5, 0, 0.12, 20], [8.5, 0, 0.12, 20], [0, -9.5, 18, 0.12], [0, 9.5, 18, 0.12]].forEach(([x, z, w, d]) => {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), trackMat);
-      bar.position.set(x, ROOM_H - 0.12, z);
-      scene.add(bar);
+    const ledStrip = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.2, 0.05),
+      new THREE.MeshBasicMaterial({ color: 0xffe6be })
+    );
+    ledStrip.position.set(0, 0.03, -ROOM_D / 2 + 1.36);
+    scene.add(ledStrip);
+
+    // Architectural Ceiling Track Lighting Rails + Angled Spotlight Canisters
+    const tracks = [
+      [0, -ROOM_D / 2 + 2.4, ROOM_W - 4, 0.1],
+      [0, ROOM_D / 2 - 2.4, ROOM_W - 4, 0.1],
+      [-ROOM_W / 2 + 2.4, 0, 0.1, ROOM_D - 4.8],
+      [ROOM_W / 2 - 2.4, 0, 0.1, ROOM_D - 4.8]
+    ];
+    tracks.forEach(([x, z, w, d]) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, d), metalMat);
+      rail.position.set(x, ROOM_H - 0.16, z);
+      scene.add(rail);
     });
 
+    function addTrackFixture(x, z, aimX, aimY, aimZ) {
+      const grp = new THREE.Group();
+      grp.position.set(x, ROOM_H - 0.26, z);
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.24, 14), metalMat);
+      can.rotation.x = Math.PI / 2;
+      grp.add(can);
+      const bulb = new THREE.Mesh(
+        new THREE.CircleGeometry(0.06, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfff3d6 })
+      );
+      bulb.position.z = 0.125;
+      grp.add(bulb);
+      grp.lookAt(aimX, aimY, aimZ);
+      scene.add(grp);
+    }
+
     // =========================================================================
-    // 5. WOODEN MUSEUM BENCHES (Interactive Seating)
+    // 7. REALISTIC OAK MUSEUM BENCHES (Interactive Seating)
     // =========================================================================
     const benches = [];
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0xdcc7a4, roughness: 0.6 });
-    const legMat = new THREE.MeshStandardMaterial({ color: 0x202024, roughness: 0.6 });
+    function createBench(x, z, rotY, showBanner) {
+      const g = new THREE.Group();
 
-    function createBench(x, z, rotY, lookTarget, showBanner) {
-      const group = new THREE.Group();
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 0.72), woodMat);
-      seat.position.y = 0.52;
-      seat.castShadow = true;
-      seat.receiveShadow = true;
-      group.add(seat);
-
-      [-1.0, 1.0].forEach(lx => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.58), legMat);
-        leg.position.set(lx, 0.25, 0);
-        leg.castShadow = true;
-        group.add(leg);
+      // Slatted oak bench top
+      [-0.24, 0, 0.24].forEach(oz => {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.075, 0.2), oakMat);
+        slat.position.set(0, 0.48, oz);
+        slat.castShadow = true;
+        slat.receiveShadow = true;
+        g.add(slat);
       });
 
-      group.position.set(x, 0, z);
-      group.rotation.y = rotY;
-      scene.add(group);
+      // Brushed steel frame legs
+      [-1.08, 1.08].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.64), metalMat);
+        leg.position.set(lx, 0.225, 0);
+        leg.castShadow = true;
+        g.add(leg);
+      });
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.05, 0.06), metalMat);
+      crossbar.position.set(0, 0.36, 0);
+      g.add(crossbar);
 
-      // Seat positions in world space for boyfriend & girlfriend
-      const leftOffset = new THREE.Vector3(-0.48, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
-      const rightOffset = new THREE.Vector3(0.48, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+      scene.add(g);
+
+      const leftOff = new THREE.Vector3(-0.46, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+      const rightOff = new THREE.Vector3(0.46, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
 
       benches.push({
         pos: new THREE.Vector3(x, 0, z),
         rotY,
-        seatA: new THREE.Vector3(x, 0, z).add(leftOffset),
-        seatB: new THREE.Vector3(x, 0, z).add(rightOffset),
-        lookTarget,
+        seatA: new THREE.Vector3(x, 0, z).add(leftOff),
+        seatB: new THREE.Vector3(x, 0, z).add(rightOff),
         showBanner
       });
     }
 
-    // Bench 1: Facing the Matte-Black Hero Wall (North)
-    createBench(0, -8.8, Math.PI, new THREE.Vector3(0, 2.5, -13), false);
-    // Bench 2: Facing the Wide Centerpiece Frame (East)
-    createBench(8.4, 0, Math.PI / 2, new THREE.Vector3(12, 2.6, 0), true);
-    // Bench 3: Facing West Gallery Wall
-    createBench(-7.8, 0, -Math.PI / 2, new THREE.Vector3(-12, 2.4, 0), false);
+    // 3 Benches across the Landscape Hall
+    createBench(0, -5.2, Math.PI, false);              // Facing North Hero Wall
+    createBench(12.8, 0, Math.PI / 2, true);           // Facing East Wide Centerpiece
+    createBench(-12.8, 0, -Math.PI / 2, false);        // Facing West Exhibition Wall
 
     // =========================================================================
-    // 6. FRAMED PHOTO SLOTS (18 Total)
+    // 8. MUSEUM FRAMES (20 Slots with Glass Sheen, Plaques & Spot Wash)
     // =========================================================================
     const clickableFrames = [];
     const textureLoader = new THREE.TextureLoader();
 
     function createPlaceholderTexture(photo, aspect) {
-      const canvas = document.createElement("canvas");
-      canvas.width = aspect > 1 ? 1024 : 768;
-      canvas.height = aspect > 1 ? 640 : 960;
-      const ctx = canvas.getContext("2d");
+      const c = document.createElement("canvas");
+      c.width = aspect > 1 ? 1024 : 768;
+      c.height = aspect > 1 ? 640 : 960;
+      const ctx = c.getContext("2d");
 
-      // Soft warm gallery gradient
-      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
       grad.addColorStop(0, "#e6e2da");
-      grad.addColorStop(1, "#d1cbc0");
+      grad.addColorStop(1, "#cfc9bd");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, c.width, c.height);
 
-      // Subtle inner border
-      ctx.strokeStyle = "rgba(40,40,45,0.16)";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
+      ctx.strokeStyle = "rgba(35,35,42,0.14)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(32, 32, c.width - 64, c.height - 64);
 
-      // Label
-      ctx.fillStyle = "#2b2b30";
-      ctx.font = "600 52px -apple-system, sans-serif";
+      ctx.fillStyle = "#26262b";
+      ctx.font = "600 46px -apple-system, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`PHOTO ${String(photo.id).padStart(2, "0")}`, canvas.width / 2, canvas.height / 2 - 10);
+      ctx.fillText(`PHOTO ${String(photo.id).padStart(2, "0")}`, c.width / 2, c.height / 2 - 12);
 
       ctx.fillStyle = "#5c5c66";
-      ctx.font = "400 28px -apple-system, sans-serif";
-      ctx.fillText(photo.title, canvas.width / 2, canvas.height / 2 + 44);
+      ctx.font = "400 26px -apple-system, sans-serif";
+      ctx.fillText(photo.title, c.width / 2, c.height / 2 + 38);
 
-      const tex = new THREE.CanvasTexture(canvas);
-      return { tex, dataUrl: canvas.toDataURL() };
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return { tex, dataUrl: c.toDataURL() };
     }
 
     function addPhotoFrame(photo, x, y, z, rotY, w, h) {
       const group = new THREE.Group();
 
-      // Outer dark frame
-      const frameBorder = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.24, h + 0.24, 0.08),
-        new THREE.MeshStandardMaterial({ color: 0x161618, roughness: 0.5 })
+      // Deep beveled museum frame
+      const outer = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.22, h + 0.22, 0.09),
+        new THREE.MeshStandardMaterial({ color: 0x141417, roughness: 0.42, metalness: 0.25 })
       );
-      frameBorder.castShadow = true;
-      group.add(frameBorder);
+      outer.castShadow = true;
+      group.add(outer);
 
-      // White museum mat board
-      const matBoard = new THREE.Mesh(
-        new THREE.PlaneGeometry(w + 0.14, h + 0.14),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 })
+      // Archival white mat board
+      const mat = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 0.1, h + 0.1),
+        new THREE.MeshStandardMaterial({ color: 0xfbfaf7, roughness: 0.92 })
       );
-      matBoard.position.z = 0.042;
-      group.add(matBoard);
+      mat.position.z = 0.047;
+      group.add(mat);
 
-      // Photo plane
-      const placeholder = createPlaceholderTexture(photo, w / h);
-      const photoMat = new THREE.MeshBasicMaterial({ map: placeholder.tex });
-      const photoMesh = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.12, h - 0.12), photoMat);
-      photoMesh.position.z = 0.046;
-      group.add(photoMesh);
+      // Artwork surface
+      const ph = createPlaceholderTexture(photo, w / h);
+      const artMat = new THREE.MeshStandardMaterial({ map: ph.tex, roughness: 0.35, metalness: 0.02 });
+      const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.14, h - 0.14), artMat);
+      artMesh.position.z = 0.05;
+      group.add(artMesh);
 
-      photo._displayUrl = placeholder.dataUrl;
+      // Subtle museum gallery glass reflection overlay
+      const glass = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 0.08, h + 0.08),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.06,
+          roughness: 0.08,
+          metalness: 0.1,
+          clearcoat: 1.0
+        })
+      );
+      glass.position.z = 0.054;
+      group.add(glass);
 
-      // Load real photo if src is provided
+      // Small museum wall plaque beside frame
+      const plaque = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.16, 0.015),
+        new THREE.MeshStandardMaterial({ color: 0xebe9e3, roughness: 0.7 })
+      );
+      plaque.position.set(w / 2 + 0.34, -h / 2 + 0.26, 0.01);
+      group.add(plaque);
+
+      // Soft warm spotlight wash on the wall behind/above the frame
+      const wash = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 1.8, h + 2.2),
+        new THREE.MeshBasicMaterial({ map: spotWashTex, transparent: true, depthWrite: false })
+      );
+      wash.position.set(0, 0.35, -0.02);
+      group.add(wash);
+
+      photo._displayUrl = ph.dataUrl;
       if (photo.src && photo.src.trim() !== "") {
         photo._displayUrl = photo.src;
         textureLoader.load(photo.src, (tex) => {
           tex.encoding = THREE.sRGBEncoding;
-          photoMat.map = tex;
-          photoMat.needsUpdate = true;
+          artMat.map = tex;
+          artMat.needsUpdate = true;
         });
       }
 
-      photoMesh.userData.photo = photo;
-      clickableFrames.push(photoMesh);
+      artMesh.userData.photo = photo;
+      clickableFrames.push(artMesh);
 
       group.position.set(x, y, z);
       group.rotation.y = rotY;
       scene.add(group);
+
+      // Add corresponding track spotlight fixture aimed at this frame
+      const normal = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+      const fixPos = new THREE.Vector3(x, y, z).addScaledVector(normal, 2.3);
+      addTrackFixture(fixPos.x, fixPos.z, x, y, z);
     }
 
-    // Place all 18 frames
-    // North Wall (z = -12.92)
-    addPhotoFrame(PHOTOS[0], -2.2, 2.75, -ROOM_D / 2 + 0.2, 0, 2.5, 3.2);  // Hero Left
-    addPhotoFrame(PHOTOS[1],  2.2, 2.75, -ROOM_D / 2 + 0.2, 0, 2.5, 3.2);  // Hero Right
-    addPhotoFrame(PHOTOS[2], -9.4, 2.45, -ROOM_D / 2 + 0.06, 0, 1.7, 2.2);
-    addPhotoFrame(PHOTOS[3], -6.8, 2.45, -ROOM_D / 2 + 0.06, 0, 1.7, 2.2);
-    addPhotoFrame(PHOTOS[4],  6.8, 2.45, -ROOM_D / 2 + 0.06, 0, 1.7, 2.2);
-    addPhotoFrame(PHOTOS[5],  9.4, 2.45, -ROOM_D / 2 + 0.06, 0, 1.7, 2.2);
+    // North Wall (z = -9)
+    addPhotoFrame(PHOTOS[0], -2.3, 2.7, -ROOM_D / 2 + 0.24, 0, 2.5, 3.2);  // Hero Left
+    addPhotoFrame(PHOTOS[1],  2.3, 2.7, -ROOM_D / 2 + 0.24, 0, 2.5, 3.2);  // Hero Right
+    [-14.2, -10.8, -7.4].forEach((x, i) => addPhotoFrame(PHOTOS[2 + i], x, 2.45, -ROOM_D / 2 + 0.06, 0, 1.85, 2.35));
+    [7.4, 10.8, 14.2].forEach((x, i) => addPhotoFrame(PHOTOS[5 + i], x, 2.45, -ROOM_D / 2 + 0.06, 0, 1.85, 2.35));
 
-    // East Wall (x = +11.94) - Wide Centerpiece + 2 Flanking
-    addPhotoFrame(PHOTOS[6], ROOM_W / 2 - 0.06, 2.85,  0.0, -Math.PI / 2, 5.4, 3.1); // Wide Centerpiece
-    addPhotoFrame(PHOTOS[7], ROOM_W / 2 - 0.06, 2.45, -6.4, -Math.PI / 2, 1.9, 2.4);
-    addPhotoFrame(PHOTOS[8], ROOM_W / 2 - 0.06, 2.45,  6.4, -Math.PI / 2, 1.9, 2.4);
+    // East Wall (x = +17) - Wide Cinema Centerpiece + 2 Flanking
+    addPhotoFrame(PHOTOS[8],  ROOM_W / 2 - 0.06, 2.75,  0.0, -Math.PI / 2, 5.4, 3.05);
+    addPhotoFrame(PHOTOS[9],  ROOM_W / 2 - 0.06, 2.45, -5.6, -Math.PI / 2, 1.85, 2.35);
+    addPhotoFrame(PHOTOS[10], ROOM_W / 2 - 0.06, 2.45,  5.6, -Math.PI / 2, 1.85, 2.35);
 
-    // West Wall (x = -11.94) - 5 Gallery Frames
-    [-8.4, -4.2, 0, 4.2, 8.4].forEach((zPos, i) => {
-      addPhotoFrame(PHOTOS[9 + i], -ROOM_W / 2 + 0.06, 2.5, zPos, Math.PI / 2, 2.1, 2.6);
-    });
+    // West Wall (x = -17) - 3 Large Exhibition Frames
+    [-5.0, 0.0, 5.0].forEach((z, i) => addPhotoFrame(PHOTOS[11 + i], -ROOM_W / 2 + 0.06, 2.55, z, Math.PI / 2, 2.4, 2.9));
 
-    // South Wall (z = +12.94) - 4 Gallery Frames
-    [-7.5, -2.5, 2.5, 7.5].forEach((xPos, i) => {
-      addPhotoFrame(PHOTOS[14 + i], xPos, 2.5, ROOM_D / 2 - 0.06, Math.PI, 2.1, 2.6);
+    // South Wall (z = +9) - 6 Panoramic Frames
+    [-13.0, -7.8, -2.6, 2.6, 7.8, 13.0].forEach((x, i) => {
+      addPhotoFrame(PHOTOS[14 + i], x, 2.45, ROOM_D / 2 - 0.06, Math.PI, 2.0, 2.5);
     });
 
     // =========================================================================
-    // 7. STYLIZED 3D COUPLE AVATARS
+    // 9. REALISTIC ANATOMICALLY-PROPORTIONED 3D HUMANS (Sculpted Lathe Geometry)
     // =========================================================================
-    function createAvatar({ shirtColor, pantsColor, hairColor, longHair }) {
+    function createLatheLimb(radii, height, mat, segs = 18) {
+      const pts = [];
+      const count = radii.length;
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1);
+        pts.push(new THREE.Vector2(Math.max(0.001, radii[i]), -t * height));
+      }
+      const geo = new THREE.LatheGeometry(pts, segs);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function createRealisticHuman({ gender, heightScale, skinColor, topColor, bottomColor, hairColor, shoeColor }) {
       const root = new THREE.Group();
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c7a6, roughness: 0.7 });
-      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.75 });
-      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.8 });
-      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.85 });
-      const shoeMat = new THREE.MeshStandardMaterial({ color: 0x261d19, roughness: 0.7 });
+      const isFemale = gender === "female";
 
-      // Upper body container (moves down slightly when sitting)
+      const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.58, metalness: 0.02 });
+      const topMat = new THREE.MeshStandardMaterial({ color: topColor, roughness: 0.82, metalness: 0.02 });
+      const bottomMat = new THREE.MeshStandardMaterial({ color: bottomColor, roughness: 0.85, metalness: 0.02 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.65, metalness: 0.08 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: shoeColor, roughness: 0.45, metalness: 0.1 });
+      const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f7f7, roughness: 0.2 });
+      const irisMat = new THREE.MeshStandardMaterial({ color: 0x241913, roughness: 0.15 });
+      const lipMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0xb56565 : 0xc28775, roughness: 0.48 });
+
+      // Pelvis / Body root (for breathing & sitting vertical offset)
       const body = new THREE.Group();
       root.add(body);
 
-      // Torso
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.22), shirtMat);
-      torso.position.y = 1.12;
-      torso.castShadow = true;
-      body.add(torso);
+      // Sculpted Pelvis / Hips
+      const hipPts = isFemale
+        ? [0.01, 0.135, 0.165, 0.155, 0.12]
+        : [0.01, 0.135, 0.155, 0.15, 0.138];
+      const pelvis = createLatheLimb(hipPts, 0.22, bottomMat, 22);
+      pelvis.position.y = 1.02;
+      pelvis.scale.set(1.08, 1, 0.72);
+      body.add(pelvis);
 
-      // Head
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 20), skinMat);
-      head.position.y = 1.56;
-      head.castShadow = true;
-      body.add(head);
+      // Sculpted Torso (Broad shoulders for him, natural waist & bust taper for her)
+      const upperBody = new THREE.Group();
+      upperBody.position.y = 0.96;
+      body.add(upperBody);
 
-      // Hair
-      const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
-      hairTop.position.y = 1.58;
-      body.add(hairTop);
+      const torsoPts = isFemale
+        ? [0.055, 0.145, 0.158, 0.142, 0.112, 0.125]
+        : [0.068, 0.185, 0.192, 0.168, 0.148, 0.142];
+      const torso = createLatheLimb(torsoPts, 0.49, topMat, 24);
+      torso.position.y = 0.49;
+      torso.scale.set(1.12, 1, 0.66);
+      upperBody.add(torso);
 
-      if (longHair) {
-        const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.48, 0.12), hairMat);
-        backHair.position.set(0, 1.38, -0.11);
-        backHair.castShadow = true;
-        body.add(backHair);
+      // Shoulder caps (smooth deltoid contour)
+      const shoulderX = isFemale ? 0.175 : 0.215;
+      [-1, 1].forEach(side => {
+        const delt = new THREE.Mesh(new THREE.SphereGeometry(isFemale ? 0.068 : 0.082, 16, 16), topMat);
+        delt.position.set(side * shoulderX, 0.425, 0);
+        delt.scale.set(0.95, 1.05, 0.9);
+        delt.castShadow = true;
+        upperBody.add(delt);
+      });
+
+      // Collar / Neckline
+      const neck = createLatheLimb([0.052, 0.048, 0.054, 0.064], 0.12, skinMat, 18);
+      neck.position.y = 0.59;
+      upperBody.add(neck);
+
+      // Sculpted Realistic Head
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.66, 0.01);
+      upperBody.add(headGroup);
+
+      // Cranium + tapered jaw
+      const headPts = [0.001, 0.068, 0.092, 0.095, 0.088, 0.072, 0.046, 0.001];
+      const headMesh = createLatheLimb(headPts, 0.225, skinMat, 24);
+      headMesh.position.y = 0.13;
+      headMesh.scale.set(0.92, 1.0, 1.04);
+      headGroup.add(headMesh);
+
+      // Ears
+      [-1, 1].forEach(s => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), skinMat);
+        ear.position.set(s * 0.086, 0.02, -0.005);
+        ear.scale.set(0.45, 1.25, 0.75);
+        headGroup.add(ear);
+      });
+
+      // Subtle Nose Bridge & Tip
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.042, 8), skinMat);
+      nose.position.set(0, 0.018, 0.096);
+      nose.rotation.x = Math.PI * 0.18;
+      headGroup.add(nose);
+
+      // Eyes, Irises & Eyebrows
+      [-1, 1].forEach(s => {
+        const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 12), eyeWhiteMat);
+        eyeW.position.set(s * 0.032, 0.038, 0.084);
+        eyeW.scale.set(1.15, 0.72, 0.55);
+        headGroup.add(eyeW);
+
+        const iris = new THREE.Mesh(new THREE.SphereGeometry(0.007, 10, 10), irisMat);
+        iris.position.set(s * 0.032, 0.038, 0.091);
+        headGroup.add(iris);
+
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.008), hairMat);
+        brow.position.set(s * 0.033, 0.056, 0.088);
+        brow.rotation.z = s * -0.08;
+        headGroup.add(brow);
+      });
+
+      // Subtle Lips
+      const lips = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), lipMat);
+      lips.position.set(0, -0.022, 0.084);
+      lips.scale.set(1.2, 0.38, 0.5);
+      headGroup.add(lips);
+
+      // Sculpted Hair
+      const crownHair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.096, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.62),
+        hairMat
+      );
+      crownHair.position.set(0, 0.045, -0.006);
+      crownHair.scale.set(0.96, 1.02, 1.08);
+      crownHair.castShadow = true;
+      headGroup.add(crownHair);
+
+      if (isFemale) {
+        // Long flowing layered hair draping naturally past shoulders
+        const backDrape = createLatheLimb([0.088, 0.105, 0.112, 0.104, 0.082, 0.045], 0.44, hairMat, 20);
+        backDrape.position.set(0, 0.06, -0.035);
+        backDrape.scale.set(1.02, 1, 0.72);
+        headGroup.add(backDrape);
+
+        // Soft front side-framing strands
+        [-1, 1].forEach(s => {
+          const strand = createLatheLimb([0.022, 0.026, 0.022, 0.01], 0.24, hairMat, 10);
+          strand.position.set(s * 0.078, 0.04, 0.032);
+          strand.rotation.z = s * 0.08;
+          headGroup.add(strand);
+        });
+      } else {
+        // Textured modern short men's hair with volume on top & tapered back
+        const topVol = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 16), hairMat);
+        topVol.position.set(0, 0.085, 0.014);
+        topVol.scale.set(1.06, 0.65, 1.15);
+        headGroup.add(topVol);
+
+        const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.072, 0.1, 16), hairMat);
+        backHair.position.set(0, 0.005, -0.025);
+        headGroup.add(backHair);
       }
 
-      // Arms
+      // Articulated Sculpted Arms (Upper arm + Elbow + Forearm + Hand)
       function makeArm(side) {
-        const pivot = new THREE.Group();
-        pivot.position.set(side * 0.27, 1.35, 0);
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.5, 0.11), shirtMat);
-        arm.position.y = -0.22;
-        arm.castShadow = true;
-        pivot.add(arm);
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), skinMat);
-        hand.position.y = -0.49;
-        pivot.add(hand);
-        body.add(pivot);
-        return pivot;
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * (shoulderX + 0.015), 0.42, 0);
+
+        const upper = createLatheLimb(
+          isFemale ? [0.046, 0.042, 0.038, 0.034] : [0.056, 0.052, 0.047, 0.042],
+          0.29, topMat, 14
+        );
+        shoulder.add(upper);
+
+        const elbow = new THREE.Group();
+        elbow.position.y = -0.29;
+        shoulder.add(elbow);
+
+        const forearm = createLatheLimb(
+          isFemale ? [0.034, 0.032, 0.026, 0.022] : [0.042, 0.039, 0.032, 0.027],
+          0.26, topMat, 14
+        );
+        elbow.add(forearm);
+
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(isFemale ? 0.028 : 0.033, 12, 12), skinMat);
+        hand.position.y = -0.285;
+        hand.scale.set(0.75, 1.45, 0.55);
+        hand.castShadow = true;
+        elbow.add(hand);
+
+        shoulder.rotation.z = side * 0.06;
+        upperBody.add(shoulder);
+        return { shoulder, elbow };
       }
       const leftArm = makeArm(-1);
       const rightArm = makeArm(1);
 
-      // Legs
+      // Articulated Sculpted Legs (Thigh + Knee + Calf + Tailored Shoe)
       function makeLeg(side) {
         const hip = new THREE.Group();
-        hip.position.set(side * 0.11, 0.84, 0);
-        const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.14), pantsMat);
-        thigh.position.y = -0.21;
-        thigh.castShadow = true;
+        hip.position.set(side * (isFemale ? 0.088 : 0.095), 0.89, 0);
+
+        const thigh = createLatheLimb(
+          isFemale ? [0.078, 0.072, 0.06, 0.048] : [0.084, 0.078, 0.066, 0.054],
+          0.43, bottomMat, 16
+        );
         hip.add(thigh);
 
         const knee = new THREE.Group();
-        knee.position.y = -0.42;
+        knee.position.y = -0.43;
         hip.add(knee);
 
-        const calf = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.4, 0.12), pantsMat);
-        calf.position.y = -0.2;
-        calf.castShadow = true;
+        const calf = createLatheLimb(
+          isFemale ? [0.047, 0.052, 0.04, 0.03] : [0.053, 0.058, 0.045, 0.035],
+          0.41, bottomMat, 16
+        );
         knee.add(calf);
 
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.08, 0.22), shoeMat);
-        shoe.position.set(0, -0.4, 0.04);
-        shoe.castShadow = true;
+        // Sculpted Shoe
+        const shoe = new THREE.Group();
+        shoe.position.set(0, -0.42, 0.035);
+        const heel = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.14), shoeMat);
+        heel.position.z = -0.02;
+        heel.castShadow = true;
+        shoe.add(heel);
+        const toe = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), shoeMat);
+        toe.position.set(0, -0.008, 0.065);
+        toe.scale.set(1.0, 0.72, 1.55);
+        toe.castShadow = true;
+        shoe.add(toe);
         knee.add(shoe);
 
         body.add(hip);
@@ -587,61 +1026,109 @@
       const leftLeg = makeLeg(-1);
       const rightLeg = makeLeg(1);
 
-      root.userData = { body, leftArm, rightArm, leftLeg, rightLeg, walkCycle: 0 };
+      root.scale.setScalar(heightScale);
+      root.userData = { body, upperBody, headGroup, leftArm, rightArm, leftLeg, rightLeg, walkCycle: 0, breathPhase: Math.random() * 6 };
       scene.add(root);
       return root;
     }
 
-    // Boyfriend (dark green sweater + dark pants) & Girlfriend (crimson top + dark pants + long dark hair)
-    const boyfriend = createAvatar({ shirtColor: 0x1d4a44, pantsColor: 0x24262e, hairColor: 0x241914, longHair: false });
-    const girlfriend = createAvatar({ shirtColor: 0x9b2c2c, pantsColor: 0x23242b, hairColor: 0x1b1412, longHair: true });
+    // Create Boyfriend (1.76m, charcoal-teal knit sweater, tailored dark trousers)
+    const boyfriend = createRealisticHuman({
+      gender: "male",
+      heightScale: 1.03,
+      skinColor: 0xe3b695,
+      topColor: 0x1c3d3a,
+      bottomColor: 0x202229,
+      hairColor: 0x1b1411,
+      shoeColor: 0x2a1d17
+    });
 
-    boyfriend.position.set(-0.6, 0, 2);
-    girlfriend.position.set(0.6, 0, 2.3);
+    // Create Girlfriend (1.65m, burgundy fitted top, dark trousers, long dark hair)
+    const girlfriend = createRealisticHuman({
+      gender: "female",
+      heightScale: 0.96,
+      skinColor: 0xe9bfa1,
+      topColor: 0x8f242c,
+      bottomColor: 0x1e1f26,
+      hairColor: 0x17110f,
+      shoeColor: 0x1c191a
+    });
 
-    function animateAvatar(avatar, isMoving, isSitting, dt) {
-      const { body, leftArm, rightArm, leftLeg, rightLeg } = avatar.userData;
+    boyfriend.position.set(-0.65, 0, 1.8);
+    girlfriend.position.set(0.55, 0, 2.0);
+
+    function animateHuman(avatar, isMoving, isSitting, dt) {
+      const u = avatar.userData;
+      u.breathPhase += dt * 1.9;
+      const breath = Math.sin(u.breathPhase) * 0.008;
+
       if (isSitting) {
-        body.position.y = THREE.MathUtils.lerp(body.position.y, -0.28, 0.15);
-        leftLeg.hip.rotation.x = THREE.MathUtils.lerp(leftLeg.hip.rotation.x, -Math.PI / 2, 0.15);
-        rightLeg.hip.rotation.x = THREE.MathUtils.lerp(rightLeg.hip.rotation.x, -Math.PI / 2, 0.15);
-        leftLeg.knee.rotation.x = THREE.MathUtils.lerp(leftLeg.knee.rotation.x, Math.PI / 2, 0.15);
-        rightLeg.knee.rotation.x = THREE.MathUtils.lerp(rightLeg.knee.rotation.x, Math.PI / 2, 0.15);
-        leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, -0.35, 0.15);
-        rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, -0.35, 0.15);
+        u.body.position.y = THREE.MathUtils.lerp(u.body.position.y, -0.34, 0.14);
+        u.upperBody.rotation.x = THREE.MathUtils.lerp(u.upperBody.rotation.x, 0.05 + breath, 0.12);
+        u.leftLeg.hip.rotation.x = THREE.MathUtils.lerp(u.leftLeg.hip.rotation.x, -1.48, 0.14);
+        u.rightLeg.hip.rotation.x = THREE.MathUtils.lerp(u.rightLeg.hip.rotation.x, -1.48, 0.14);
+        u.leftLeg.knee.rotation.x = THREE.MathUtils.lerp(u.leftLeg.knee.rotation.x, 1.48, 0.14);
+        u.rightLeg.knee.rotation.x = THREE.MathUtils.lerp(u.rightLeg.knee.rotation.x, 1.48, 0.14);
+
+        u.leftArm.shoulder.rotation.x = THREE.MathUtils.lerp(u.leftArm.shoulder.rotation.x, -0.45, 0.12);
+        u.rightArm.shoulder.rotation.x = THREE.MathUtils.lerp(u.rightArm.shoulder.rotation.x, -0.45, 0.12);
+        u.leftArm.elbow.rotation.x = THREE.MathUtils.lerp(u.leftArm.elbow.rotation.x, -0.65, 0.12);
+        u.rightArm.elbow.rotation.x = THREE.MathUtils.lerp(u.rightArm.elbow.rotation.x, -0.65, 0.12);
       } else {
-        body.position.y = THREE.MathUtils.lerp(body.position.y, 0, 0.15);
-        leftLeg.knee.rotation.x = THREE.MathUtils.lerp(leftLeg.knee.rotation.x, 0, 0.15);
-        rightLeg.knee.rotation.x = THREE.MathUtils.lerp(rightLeg.knee.rotation.x, 0, 0.15);
+        u.body.position.y = THREE.MathUtils.lerp(u.body.position.y, isMoving ? Math.abs(Math.sin(u.walkCycle)) * 0.025 : 0, 0.2);
+
         if (isMoving) {
-          avatar.userData.walkCycle += dt * 9;
-          const swing = Math.sin(avatar.userData.walkCycle) * 0.55;
-          leftLeg.hip.rotation.x = swing;
-          rightLeg.hip.rotation.x = -swing;
-          leftArm.rotation.x = -swing * 0.7;
-          rightArm.rotation.x = swing * 0.7;
+          u.walkCycle += dt * 8.2;
+          const s = Math.sin(u.walkCycle);
+          const c = Math.cos(u.walkCycle);
+
+          // Realistic natural human gait with knee bend on swing phase
+          u.leftLeg.hip.rotation.x = s * 0.48;
+          u.rightLeg.hip.rotation.x = -s * 0.48;
+          u.leftLeg.knee.rotation.x = Math.max(0, -c * 0.62);
+          u.rightLeg.knee.rotation.x = Math.max(0, c * 0.62);
+
+          // Natural counter-swinging arms with soft elbow bend
+          u.leftArm.shoulder.rotation.x = -s * 0.36;
+          u.rightArm.shoulder.rotation.x = s * 0.36;
+          u.leftArm.elbow.rotation.x = -0.22 - Math.max(0, -s * 0.22);
+          u.rightArm.elbow.rotation.x = -0.22 - Math.max(0, s * 0.22);
+
+          // Subtle torso counter-rotation
+          u.upperBody.rotation.y = s * 0.07;
+          u.upperBody.rotation.x = 0.04;
         } else {
-          leftLeg.hip.rotation.x = THREE.MathUtils.lerp(leftLeg.hip.rotation.x, 0, 0.18);
-          rightLeg.hip.rotation.x = THREE.MathUtils.lerp(rightLeg.hip.rotation.x, 0, 0.18);
-          leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, 0, 0.18);
-          rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, 0, 0.18);
+          u.leftLeg.hip.rotation.x = THREE.MathUtils.lerp(u.leftLeg.hip.rotation.x, 0, 0.16);
+          u.rightLeg.hip.rotation.x = THREE.MathUtils.lerp(u.rightLeg.hip.rotation.x, 0, 0.16);
+          u.leftLeg.knee.rotation.x = THREE.MathUtils.lerp(u.leftLeg.knee.rotation.x, 0, 0.16);
+          u.rightLeg.knee.rotation.x = THREE.MathUtils.lerp(u.rightLeg.knee.rotation.x, 0, 0.16);
+
+          u.leftArm.shoulder.rotation.x = THREE.MathUtils.lerp(u.leftArm.shoulder.rotation.x, breath * 1.4, 0.12);
+          u.rightArm.shoulder.rotation.x = THREE.MathUtils.lerp(u.rightArm.shoulder.rotation.x, breath * 1.4, 0.12);
+          u.leftArm.elbow.rotation.x = THREE.MathUtils.lerp(u.leftArm.elbow.rotation.x, -0.14, 0.12);
+          u.rightArm.elbow.rotation.x = THREE.MathUtils.lerp(u.rightArm.elbow.rotation.x, -0.14, 0.12);
+
+          u.upperBody.rotation.y = THREE.MathUtils.lerp(u.upperBody.rotation.y, 0, 0.12);
+          u.upperBody.rotation.x = breath;
         }
       }
     }
 
     // =========================================================================
-    // 8. CONTROLS, CAMERA ORBIT & BENCH INTERACTION
+    // 10. CONTROLS, SMOOTH JOYSTICK, ORBIT CAMERA & INTERACTION
     // =========================================================================
     const keys = { w: false, a: false, s: false, d: false };
-    let camYaw = Math.PI;     // Facing North wall initially
-    let camPitch = 0.24;
-    let camDist = 5.2;
+    const joyVec = { x: 0, y: 0 };
+
+    let camYaw = Math.PI;
+    let camPitch = 0.2;
+    let camDist = 5.4;
     let sittingBench = null;
     let activeBenchPrompt = null;
 
     const actionPrompt = document.getElementById("action-prompt");
     const loveBanner = document.getElementById("love-banner");
-    loveBanner.textContent = MUSEUM_TITLE_NOTE;
+    loveBanner.textContent = MUSEUM_BANNER_TEXT;
 
     window.addEventListener("keydown", (e) => {
       const k = e.key.toLowerCase();
@@ -660,53 +1147,71 @@
       if (k === "d" || k === "arrowright") keys.d = false;
     });
 
-    // Mobile D-pad binding
-    function bindPad(id, keyName) {
-      const el = document.getElementById(id);
-      const start = (e) => { e.preventDefault(); keys[keyName] = true; el.classList.add("active"); };
-      const end = (e) => { e.preventDefault(); keys[keyName] = false; el.classList.remove("active"); };
-      el.addEventListener("pointerdown", start);
-      el.addEventListener("pointerup", end);
-      el.addEventListener("pointerleave", end);
-      el.addEventListener("pointercancel", end);
-    }
-    bindPad("btn-up", "w");
-    bindPad("btn-down", "s");
-    bindPad("btn-left", "a");
-    bindPad("btn-right", "d");
+    // Virtual Thumbstick
+    const joyZone = document.getElementById("joystick-zone");
+    const joyKnob = document.getElementById("joystick-knob");
+    let joyPointerId = null;
 
-    // Drag to orbit camera + Tap/Click to inspect photo
-    let isDragging = false;
-    let pointerDownPos = { x: 0, y: 0 };
-    let lastPointer = { x: 0, y: 0 };
+    function updateJoystick(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width / 2 - 20;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec.x = dx / maxR;
+      joyVec.y = -dy / maxR;
+    }
+    joyZone.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      updateJoystick(e.clientX, e.clientY);
+    });
+    function resetJoy(e) {
+      if (e.pointerId !== joyPointerId) return;
+      joyPointerId = null;
+      joyVec.x = 0; joyVec.y = 0;
+      joyKnob.style.transform = "translate(0px, 0px)";
+    }
+    joyZone.addEventListener("pointerup", resetJoy);
+    joyZone.addEventListener("pointercancel", resetJoy);
+
+    // Drag to Orbit Camera + Click to Inspect Artwork
+    let orbitPointerId = null;
+    let downPos = { x: 0, y: 0 };
+    let lastPos = { x: 0, y: 0 };
 
     renderer.domElement.addEventListener("pointerdown", (e) => {
-      isDragging = true;
-      pointerDownPos = { x: e.clientX, y: e.clientY };
-      lastPointer = { x: e.clientX, y: e.clientY };
+      orbitPointerId = e.pointerId;
+      downPos = { x: e.clientX, y: e.clientY };
+      lastPos = { x: e.clientX, y: e.clientY };
     });
     window.addEventListener("pointermove", (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - lastPointer.x;
-      const dy = e.clientY - lastPointer.y;
-      camYaw -= dx * 0.006;
-      camPitch = Math.max(0.05, Math.min(0.85, camPitch + dy * 0.005));
-      lastPointer = { x: e.clientX, y: e.clientY };
+      if (e.pointerId !== orbitPointerId) return;
+      camYaw -= (e.clientX - lastPos.x) * 0.0055;
+      camPitch = Math.max(0.04, Math.min(0.75, camPitch + (e.clientY - lastPos.y) * 0.0045));
+      lastPos = { x: e.clientX, y: e.clientY };
     });
     window.addEventListener("pointerup", (e) => {
-      if (!isDragging) return;
-      isDragging = false;
-      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-      if (moveDist < 8) checkFrameClick(e.clientX, e.clientY);
+      if (e.pointerId !== orbitPointerId) return;
+      orbitPointerId = null;
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < 8) {
+        checkFrameClick(e.clientX, e.clientY);
+      }
     });
     window.addEventListener("wheel", (e) => {
       camDist = Math.max(2.6, Math.min(9.5, camDist + e.deltaY * 0.004));
     });
 
-    // Switch camera angle shortcut (front selfie vs behind)
-    document.getElementById("cam-toggle").addEventListener("click", () => {
-      camYaw += Math.PI;
-    });
+    document.getElementById("cam-toggle").addEventListener("click", () => { camYaw += Math.PI; });
 
     function toggleSit() {
       if (sittingBench) {
@@ -719,16 +1224,14 @@
     }
     actionPrompt.addEventListener("click", toggleSit);
 
-    // =========================================================================
-    // 9. RAYCASTER & PHOTO LIGHTBOX MODAL
-    // =========================================================================
+    // Lightbox Raycasting
     const raycaster = new THREE.Raycaster();
     const mouseNDC = new THREE.Vector2();
     const modal = document.getElementById("photo-modal");
 
-    function checkFrameClick(clientX, clientY) {
-      mouseNDC.x = (clientX / window.innerWidth) * 2 - 1;
-      mouseNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+    function checkFrameClick(cx, cy) {
+      mouseNDC.x = (cx / window.innerWidth) * 2 - 1;
+      mouseNDC.y = -(cy / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(mouseNDC, camera);
       const hits = raycaster.intersectObjects(clickableFrames);
       if (hits.length > 0) {
@@ -745,10 +1248,15 @@
     modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
 
     // =========================================================================
-    // 10. ANIMATION LOOP
+    // 11. ANIMATION LOOP
     // =========================================================================
-    const clock = new THREE.Clock();
+    function lerpAngle(a, b, t) {
+      let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return a + diff * t;
+    }
 
+    const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -757,55 +1265,50 @@
       let partnerMoving = false;
 
       if (sittingBench) {
-        // Sit together on the bench
         boyfriend.position.lerp(sittingBench.seatA, 0.14);
         girlfriend.position.lerp(sittingBench.seatB, 0.14);
-        boyfriend.rotation.y = sittingBench.rotY;
-        girlfriend.rotation.y = sittingBench.rotY;
-
+        boyfriend.rotation.y = lerpAngle(boyfriend.rotation.y, sittingBench.rotY, 0.14);
+        girlfriend.rotation.y = lerpAngle(girlfriend.rotation.y, sittingBench.rotY, 0.14);
         actionPrompt.textContent = "Stand up (E)";
         actionPrompt.style.display = "block";
       } else {
-        // Walk movement relative to camera yaw
         const forward = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
         const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
         const move = new THREE.Vector3();
 
-        if (keys.w) move.add(forward);
-        if (keys.s) move.sub(forward);
-        if (keys.d) move.add(right);
-        if (keys.a) move.sub(right);
+        const inputY = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) + joyVec.y;
+        const inputX = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joyVec.x;
 
-        if (move.lengthSq() > 0) {
-          move.normalize();
-          const speed = 4.6 * dt;
+        if (Math.hypot(inputX, inputY) > 0.08) {
+          move.addScaledVector(forward, inputY).addScaledVector(right, inputX);
+          if (move.length() > 1) move.normalize();
+          const speed = 4.2 * dt;
           boyfriend.position.addScaledVector(move, speed);
-          boyfriend.position.x = THREE.MathUtils.clamp(boyfriend.position.x, -ROOM_W / 2 + 1.2, ROOM_W / 2 - 1.2);
-          boyfriend.position.z = THREE.MathUtils.clamp(boyfriend.position.z, -ROOM_D / 2 + 1.8, ROOM_D / 2 - 1.2);
+          boyfriend.position.x = THREE.MathUtils.clamp(boyfriend.position.x, -ROOM_W / 2 + 1.3, ROOM_W / 2 - 1.3);
+          boyfriend.position.z = THREE.MathUtils.clamp(boyfriend.position.z, -ROOM_D / 2 + 1.8, ROOM_D / 2 - 1.3);
 
-          const targetAngle = Math.atan2(move.x, move.z);
-          boyfriend.rotation.y = targetAngle;
+          const targetYaw = Math.atan2(move.x, move.z);
+          boyfriend.rotation.y = lerpAngle(boyfriend.rotation.y, targetYaw, 0.18);
           playerMoving = true;
         }
 
-        // Girlfriend smoothly walks alongside/follows boyfriend
-        const followOffset = new THREE.Vector3(1.05, 0, -0.45).applyAxisAngle(new THREE.Vector3(0, 1, 0), boyfriend.rotation.y);
-        const targetPos = boyfriend.position.clone().add(followOffset);
-        targetPos.x = THREE.MathUtils.clamp(targetPos.x, -ROOM_W / 2 + 1.0, ROOM_W / 2 - 1.0);
-        targetPos.z = THREE.MathUtils.clamp(targetPos.z, -ROOM_D / 2 + 1.6, ROOM_D / 2 - 1.0);
+        // Girlfriend smoothly walks beside boyfriend
+        const sideOffset = new THREE.Vector3(0.95, 0, -0.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), boyfriend.rotation.y);
+        const goal = boyfriend.position.clone().add(sideOffset);
+        goal.x = THREE.MathUtils.clamp(goal.x, -ROOM_W / 2 + 1.1, ROOM_W / 2 - 1.1);
+        goal.z = THREE.MathUtils.clamp(goal.z, -ROOM_D / 2 + 1.7, ROOM_D / 2 - 1.1);
 
-        const toTarget = targetPos.sub(girlfriend.position);
-        if (toTarget.length() > 0.12) {
-          const step = Math.min(toTarget.length(), 4.4 * dt);
-          girlfriend.position.addScaledVector(toTarget.clone().normalize(), step);
-          girlfriend.rotation.y = Math.atan2(toTarget.x, toTarget.z);
+        const toGoal = goal.sub(girlfriend.position);
+        if (toGoal.length() > 0.12) {
+          const step = Math.min(toGoal.length(), 4.0 * dt);
+          girlfriend.position.addScaledVector(toGoal.clone().normalize(), step);
+          girlfriend.rotation.y = lerpAngle(girlfriend.rotation.y, Math.atan2(toGoal.x, toGoal.z), 0.14);
           partnerMoving = true;
         }
 
-        // Check if near any bench
         activeBenchPrompt = null;
         for (const b of benches) {
-          if (boyfriend.position.distanceTo(b.pos) < 2.6) {
+          if (boyfriend.position.distanceTo(b.pos) < 2.7) {
             activeBenchPrompt = b;
             break;
           }
@@ -818,29 +1321,27 @@
         }
       }
 
-      animateAvatar(boyfriend, playerMoving, !!sittingBench, dt);
-      animateAvatar(girlfriend, partnerMoving, !!sittingBench, dt);
+      animateHuman(boyfriend, playerMoving, !!sittingBench, dt);
+      animateHuman(girlfriend, partnerMoving, !!sittingBench, dt);
 
-      // Smooth Third-Person Camera
+      // Smooth Landscape Third-Person Camera
       const focus = boyfriend.position.clone().lerp(girlfriend.position, 0.5);
-      focus.y = sittingBench ? 1.55 : 1.65;
+      focus.y = sittingBench ? 1.45 : 1.55;
 
       const desiredCam = new THREE.Vector3(
         focus.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
         focus.y + Math.sin(camPitch) * camDist,
         focus.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
       );
-      // Keep camera inside the gallery walls
-      desiredCam.x = THREE.MathUtils.clamp(desiredCam.x, -ROOM_W / 2 + 0.5, ROOM_W / 2 - 0.5);
-      desiredCam.z = THREE.MathUtils.clamp(desiredCam.z, -ROOM_D / 2 + 0.5, ROOM_D / 2 - 0.5);
-      desiredCam.y = THREE.MathUtils.clamp(desiredCam.y, 0.8, ROOM_H - 0.4);
+      desiredCam.x = THREE.MathUtils.clamp(desiredCam.x, -ROOM_W / 2 + 0.6, ROOM_W / 2 - 0.6);
+      desiredCam.z = THREE.MathUtils.clamp(desiredCam.z, -ROOM_D / 2 + 0.6, ROOM_D / 2 - 0.6);
+      desiredCam.y = THREE.MathUtils.clamp(desiredCam.y, 0.85, ROOM_H - 0.45);
 
-      camera.position.lerp(desiredCam, 0.14);
+      camera.position.lerp(desiredCam, 0.12);
       camera.lookAt(focus);
 
       renderer.render(scene, camera);
     }
-
     animate();
 
     window.addEventListener("resize", () => {
